@@ -1,0 +1,341 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account containing wallet balance, ad watch stats, and saved UPI and Bank Account payout credentials.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "User display name shown on virtual card and profile."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "description": "Private account email address (PII)."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Profile avatar URL or local asset path."
+        },
+        "balance": {
+          "type": "number",
+          "description": "Current withdrawable wallet balance in INR."
+        },
+        "totalEarned": {
+          "type": "number",
+          "description": "Lifetime cumulative reward earnings in INR."
+        },
+        "adsWatched": {
+          "type": "integer",
+          "description": "Total completed sponsored ads watched."
+        },
+        "cardLast4": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$",
+          "description": "Last 4 digits of the user's virtual Mastercard-style reward card."
+        },
+        "referralCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9]+$",
+          "description": "Unique referral code for the user."
+        },
+        "upiId": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^$|^[a-zA-Z0-9._\\-]{2,64}@[a-zA-Z]{2,32}$",
+          "description": "Saved UPI ID for instant wallet withdrawals (PII)."
+        },
+        "bankHolderName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Account holder full name for bank withdrawals (PII)."
+        },
+        "bankAccountNumber": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^$|^[0-9]{9,18}$",
+          "description": "Bank account number for NEFT/IMPS withdrawals (PII)."
+        },
+        "bankIfsc": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^$|^[A-Z]{4}0[A-Z0-9]{6}$",
+          "description": "11-character Indian Bank IFSC code."
+        },
+        "bankName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Bank institution name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "balance",
+        "totalEarned",
+        "adsWatched",
+        "cardLast4",
+        "referralCode",
+        "upiId",
+        "bankHolderName",
+        "bankAccountNumber",
+        "bankIfsc",
+        "bankName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable record of an ad reward credit or UPI/Bank withdrawal request.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["ad_reward", "withdrawal_upi", "withdrawal_bank"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "destination": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "processing"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "type",
+        "amount",
+        "title",
+        "destination",
+        "status",
+        "createdAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "24x7 customer support ticket submitted by a user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "subject", "message", "status", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public, PII-free leaderboard ranking entry for an earner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "totalEarned": {
+          "type": "number"
+        },
+        "adsWatched": {
+          "type": "integer"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoURL",
+        "totalEarned",
+        "adsWatched",
+        "isPublic",
+        "updatedAt"
+      ]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "Tracked withdrawal request with gross amount, 5% fee, net payable, admin approval status, and UTR/Transaction ID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "method": {
+          "type": "string",
+          "enum": ["upi", "bank"]
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "grossAmount": {
+          "type": "number"
+        },
+        "feePercent": {
+          "type": "number"
+        },
+        "feeAmount": {
+          "type": "number"
+        },
+        "netPayable": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_approval", "approved", "paid", "rejected"]
+        },
+        "utrNumber": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^$|^[A-Za-z0-9_\\-]{6,64}$"
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "verifiedBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "userName",
+        "method",
+        "destination",
+        "grossAmount",
+        "feePercent",
+        "feeAmount",
+        "netPayable",
+        "status",
+        "utrNumber",
+        "adminNote",
+        "verifiedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user profile, wallet balances, and UPI/Bank payout methods."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Owner-scoped wallet ad reward and withdrawal history."
+    },
+    "/users/{userId}/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Owner-scoped 24x7 customer support tickets."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "PII-free public leaderboard rankings readable by signed-in users."
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRequest" },
+      "description": "Tracked UPI and Bank withdrawal requests with admin approval and UTR verification."
+    }
+  }
+}

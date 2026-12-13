@@ -1,0 +1,541 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Primitive Helpers (Zero DB Reads unless isAdmin lookup needed)
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && (
+          request.auth.token.email == 'nicbronce18@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUpi(val) {
+      return val is string && val.size() <= 100 && val.matches('^$|^[a-zA-Z0-9._\\-]{2,64}@[a-zA-Z]{2,32}$');
+    }
+
+    function isValidBankAccount(val) {
+      return val is string && val.size() <= 24 && val.matches('^$|^[0-9]{9,18}$');
+    }
+
+    function isValidIfsc(val) {
+      return val is string && val.size() <= 16 && val.matches('^$|^[A-Z]{4}0[A-Z0-9]{6}$');
+    }
+
+    function isValidUtr(val) {
+      return val is string && val.size() <= 64 && val.matches('^$|^[A-Za-z0-9_\\-]{6,64}$');
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Called on BOTH create and update)
+    // -------------------------------------------------------------------------
+    function isValidUser(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'email',
+        'photoURL',
+        'balance',
+        'totalEarned',
+        'adsWatched',
+        'cardLast4',
+        'referralCode',
+        'upiId',
+        'bankHolderName',
+        'bankAccountNumber',
+        'bankIfsc',
+        'bankName',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'email',
+        'photoURL',
+        'balance',
+        'totalEarned',
+        'adsWatched',
+        'cardLast4',
+        'referralCode',
+        'upiId',
+        'bankHolderName',
+        'bankAccountNumber',
+        'bankIfsc',
+        'bankName',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string
+      && data.uid.size() >= 1
+      && data.uid.size() <= 128
+      && data.uid == userId
+      && data.displayName is string
+      && data.displayName.size() >= 1
+      && data.displayName.size() <= 80
+      && data.email is string
+      && data.email.size() <= 120
+      && data.photoURL is string
+      && data.photoURL.size() <= 500
+      && data.balance is number
+      && data.balance >= 0
+      && data.balance <= 10000000
+      && data.totalEarned is number
+      && data.totalEarned >= 0
+      && data.totalEarned <= 10000000
+      && data.adsWatched is int
+      && data.adsWatched >= 0
+      && data.adsWatched <= 1000000
+      && data.cardLast4 is string
+      && data.cardLast4.size() == 4
+      && data.cardLast4.matches('^[0-9]{4}$')
+      && data.referralCode is string
+      && data.referralCode.size() >= 4
+      && data.referralCode.size() <= 16
+      && data.referralCode.matches('^[A-Z0-9]+$')
+      && isValidUpi(data.upiId)
+      && data.bankHolderName is string
+      && data.bankHolderName.size() <= 80
+      && isValidBankAccount(data.bankAccountNumber)
+      && isValidIfsc(data.bankIfsc)
+      && data.bankName is string
+      && data.bankName.size() <= 80
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'type',
+        'amount',
+        'title',
+        'destination',
+        'status',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'type',
+        'amount',
+        'title',
+        'destination',
+        'status',
+        'createdAt'
+      ])
+      && data.uid is string
+      && data.uid.size() >= 1
+      && data.uid.size() <= 128
+      && data.uid == request.auth.uid
+      && data.uid == userId
+      && data.type is string
+      && data.type in ['ad_reward', 'withdrawal_upi', 'withdrawal_bank']
+      && data.amount is number
+      && data.amount > 0
+      && data.amount <= 500000
+      && (data.type != 'ad_reward' || data.amount <= 50)
+      && data.title is string
+      && data.title.size() >= 1
+      && data.title.size() <= 120
+      && data.destination is string
+      && data.destination.size() <= 120
+      && data.status is string
+      && data.status in ['completed', 'processing']
+      && data.createdAt is timestamp
+      && data.createdAt == request.time;
+    }
+
+    function isValidSupportTicket(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'subject',
+        'message',
+        'status',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'subject',
+        'message',
+        'status',
+        'createdAt'
+      ])
+      && data.uid is string
+      && data.uid.size() >= 1
+      && data.uid.size() <= 128
+      && data.uid == request.auth.uid
+      && data.uid == userId
+      && data.subject is string
+      && data.subject.size() >= 1
+      && data.subject.size() <= 120
+      && data.message is string
+      && data.message.size() >= 1
+      && data.message.size() <= 1000
+      && data.status is string
+      && data.status == 'open'
+      && data.createdAt is timestamp
+      && data.createdAt == request.time;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'photoURL',
+        'totalEarned',
+        'adsWatched',
+        'isPublic',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'photoURL',
+        'totalEarned',
+        'adsWatched',
+        'isPublic',
+        'updatedAt'
+      ])
+      && data.uid is string
+      && data.uid.size() >= 1
+      && data.uid.size() <= 128
+      && data.uid == request.auth.uid
+      && data.uid == userId
+      && data.displayName is string
+      && data.displayName.size() >= 1
+      && data.displayName.size() <= 80
+      && data.photoURL is string
+      && data.photoURL.size() <= 500
+      && data.totalEarned is number
+      && data.totalEarned >= 0
+      && data.totalEarned <= 10000000
+      && data.adsWatched is int
+      && data.adsWatched >= 0
+      && data.adsWatched <= 1000000
+      && data.isPublic is bool
+      && data.isPublic == true
+      && data.updatedAt is timestamp
+      && data.updatedAt == request.time;
+    }
+
+    function isValidWithdrawal(data) {
+      return data.keys().hasAll([
+        'uid',
+        'userName',
+        'method',
+        'destination',
+        'grossAmount',
+        'feePercent',
+        'feeAmount',
+        'netPayable',
+        'status',
+        'utrNumber',
+        'adminNote',
+        'verifiedBy',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'userName',
+        'method',
+        'destination',
+        'grossAmount',
+        'feePercent',
+        'feeAmount',
+        'netPayable',
+        'status',
+        'utrNumber',
+        'adminNote',
+        'verifiedBy',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string
+      && data.uid.size() >= 1
+      && data.uid.size() <= 128
+      && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.userName is string
+      && data.userName.size() >= 1
+      && data.userName.size() <= 80
+      && data.method is string
+      && data.method in ['upi', 'bank']
+      && data.destination is string
+      && data.destination.size() >= 1
+      && data.destination.size() <= 160
+      && data.grossAmount is number
+      && data.grossAmount >= 100
+      && data.grossAmount <= 500000
+      && data.feePercent is number
+      && data.feePercent == 5
+      && data.feeAmount is number
+      && data.feeAmount >= 5
+      && data.feeAmount < data.grossAmount
+      && data.netPayable is number
+      && data.netPayable > 0
+      && data.netPayable < data.grossAmount
+      && data.status is string
+      && data.status in ['pending_approval', 'approved', 'paid', 'rejected']
+      && isValidUtr(data.utrNumber)
+      && data.adminNote is string
+      && data.adminNote.size() <= 240
+      && data.verifiedBy is string
+      && data.verifiedBy.size() <= 120
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // /users/{userId} — Private User Account, Wallet & Payout Methods (PII)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == request.auth.uid
+        && incoming().balance == 0
+        && incoming().totalEarned == 0
+        && incoming().adsWatched == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().cardLast4 == existing().cardLast4
+        && incoming().referralCode == existing().referralCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(userId)
+            && incoming().uid == request.auth.uid
+            && (
+              // Action 1: Update display profile
+              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+              ||
+              // Action 2: Save or update UPI payout handle
+              incoming().diff(existing()).affectedKeys().hasOnly(['upiId', 'updatedAt'])
+              ||
+              // Action 3: Save or update Bank Account payout details
+              incoming().diff(existing()).affectedKeys().hasOnly(['bankHolderName', 'bankAccountNumber', 'bankIfsc', 'bankName', 'updatedAt'])
+              ||
+              // Action 4: Credit Watch Ads reward (bounded <= ₹50 per watch)
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'totalEarned', 'adsWatched', 'updatedAt'])
+                && incoming().balance > existing().balance
+                && incoming().balance <= existing().balance + 50
+                && incoming().totalEarned > existing().totalEarned
+                && incoming().totalEarned <= existing().totalEarned + 50
+                && incoming().adsWatched == existing().adsWatched + 1
+              )
+              ||
+              // Action 5: Request Wallet withdrawal (debit balance >= ₹100)
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'updatedAt'])
+                && incoming().balance <= existing().balance - 100
+                && incoming().balance >= 0
+              )
+            )
+          )
+          ||
+          // Admin Action: Refund rejected withdrawal back to user balance
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'updatedAt'])
+            && incoming().balance > existing().balance
+          )
+        );
+
+      allow delete: if false;
+
+      // -----------------------------------------------------------------------
+      // /users/{userId}/transactions/{transactionId} — Master Gate Subcollection
+      // -----------------------------------------------------------------------
+      match /transactions/{transactionId} {
+        allow get: if isValidId(userId)
+          && isValidId(transactionId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isOwner(userId)
+          && resource.data.uid == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(transactionId)
+          && isOwner(userId)
+          && isValidTransaction(incoming(), userId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && getAfter(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // -----------------------------------------------------------------------
+      // /users/{userId}/supportTickets/{ticketId} — 24x7 Customer Support
+      // -----------------------------------------------------------------------
+      match /supportTickets/{ticketId} {
+        allow get: if isValidId(userId)
+          && isValidId(ticketId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isOwner(userId)
+          && resource.data.uid == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(ticketId)
+          && isOwner(userId)
+          && isValidSupportTicket(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // /withdrawals/{withdrawalId} — Tracked Payouts & Admin UTR Verification
+    // -------------------------------------------------------------------------
+    match /withdrawals/{withdrawalId} {
+      allow get: if isValidId(withdrawalId)
+        && (
+          isAdmin()
+          || (isVerifiedUser() && resource.data.uid == request.auth.uid)
+        );
+
+      allow list: if isAdmin()
+        || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(withdrawalId)
+        && isVerifiedUser()
+        && isValidWithdrawal(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().status == 'pending_approval'
+        && incoming().utrNumber == ''
+        && incoming().adminNote == ''
+        && incoming().verifiedBy == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isValidId(withdrawalId)
+        && isAdmin()
+        && isValidWithdrawal(incoming())
+        && incoming().uid == existing().uid
+        && incoming().userName == existing().userName
+        && incoming().method == existing().method
+        && incoming().destination == existing().destination
+        && incoming().grossAmount == existing().grossAmount
+        && incoming().feePercent == existing().feePercent
+        && incoming().feeAmount == existing().feeAmount
+        && incoming().netPayable == existing().netPayable
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status in ['pending_approval', 'approved']
+        && (
+          // Admin Action 1: Approve withdrawal request
+          (
+            incoming().status == 'approved'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'verifiedBy', 'updatedAt'])
+          )
+          ||
+          // Admin Action 2: Verify payment & record Transaction ID / UTR
+          (
+            incoming().status == 'paid'
+            && incoming().utrNumber.size() >= 6
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'utrNumber', 'adminNote', 'verifiedBy', 'updatedAt'])
+          )
+          ||
+          // Admin Action 3: Reject withdrawal request
+          (
+            incoming().status == 'rejected'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'verifiedBy', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /leaderboard/{userId} — PII-Free Public Earner Rankings
+    // -------------------------------------------------------------------------
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId)
+        && isSignedIn()
+        && resource.data.isPublic == true;
+
+      allow list: if isSignedIn()
+        && resource.data.isPublic == true;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+          ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalEarned', 'adsWatched', 'updatedAt'])
+            && incoming().totalEarned >= existing().totalEarned
+            && incoming().totalEarned <= existing().totalEarned + 50
+            && incoming().adsWatched >= existing().adsWatched
+            && incoming().adsWatched <= existing().adsWatched + 1
+          )
+          ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'totalEarned', 'adsWatched', 'updatedAt'])
+            && incoming().totalEarned >= existing().totalEarned
+            && incoming().totalEarned <= existing().totalEarned + 50
+            && incoming().adsWatched >= existing().adsWatched
+            && incoming().adsWatched <= existing().adsWatched + 1
+          )
+        );
+
+      allow delete: if false;
+    }
+  }
+}
