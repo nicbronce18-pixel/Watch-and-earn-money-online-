@@ -83,6 +83,18 @@
           "maxLength": 80,
           "description": "Bank institution name."
         },
+        "countryCode": {
+          "type": "string",
+          "maxLength": 2,
+          "pattern": "^$|^[A-Z]{2}$",
+          "description": "ISO-3166 alpha-2 country code selected by the user for regional ad payouts and currency display."
+        },
+        "currencyCode": {
+          "type": "string",
+          "maxLength": 3,
+          "pattern": "^$|^[A-Z]{3}$",
+          "description": "ISO-4217 currency code selected by the user for local wallet balance conversion."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

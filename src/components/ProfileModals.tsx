@@ -16,6 +16,7 @@ import {
   PROFILE_AVATAR_PRESETS,
   TERMS_CONDITIONS_SECTIONS,
 } from '../lib/constants';
+import { getCountryByCode } from '../lib/regions';
 import { formatINR, maskAccountNumber } from '../lib/validation';
 
 function renderInMobileShell(node: ReactNode) {
@@ -237,6 +238,7 @@ interface AccountInfoModalProps {
   open: boolean;
   account: WalletAccount;
   isSignedIn: boolean;
+  formatAmount?: (amountInr: number) => string;
   onClose: () => void;
   onOpenWallet: () => void;
 }
@@ -245,10 +247,12 @@ export function AccountInfoModal({
   open,
   account,
   isSignedIn,
+  formatAmount = formatINR,
   onClose,
   onOpenWallet,
 }: AccountInfoModalProps) {
   const [copiedField, setCopiedField] = useState<'uid' | 'ref' | null>(null);
+  const region = getCountryByCode(account.countryCode);
 
   if (!open) return null;
 
@@ -376,9 +380,16 @@ export function AccountInfoModal({
           </div>
 
           <div className="py-3 flex items-center justify-between gap-4">
+            <span className="text-xs text-sky-200/70">Country &amp; Currency</span>
+            <span className="text-xs font-semibold text-white truncate">
+              {region.flag} {region.name} ({account.currencyCode || region.currencyCode})
+            </span>
+          </div>
+
+          <div className="py-3 flex items-center justify-between gap-4">
             <span className="text-xs text-sky-200/70">Wallet Summary</span>
             <span className="font-mono tabular-nums text-xs text-sky-200">
-              {formatINR(account.balance)} · {account.adsWatched} ads
+              {formatAmount(account.balance)} · {account.adsWatched} ads
             </span>
           </div>
 

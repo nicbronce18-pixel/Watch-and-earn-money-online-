@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { type FormEvent, useState } from 'react';
 import {
   ArrowRight,
   Check,
   Eye,
   EyeOff,
+  Loader2,
   Lock,
   Moon,
   Sun,
@@ -14,144 +15,99 @@ interface LoginPageProps {
   authBusy: boolean;
   authError: string | null;
   onGoogleLogin: () => Promise<void>;
-  onCredentialsLogin: (
-    usernameOrEmail: string,
-    rememberMe: boolean
-  ) => void;
+  onLocalLogin: (identifier: string, rememberMe: boolean) => void;
 }
 
 export function LoginPage({
   authBusy,
   authError,
   onGoogleLogin,
-  onCredentialsLogin,
+  onLocalLogin,
 }: LoginPageProps) {
   const [darkMode, setDarkMode] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [notice, setNotice] = useState<{
-    type: 'info' | 'err';
-    text: string;
-  } | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [infoNote, setInfoNote] = useState<string | null>(null);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    setNotice(null);
-    const cleaned = identifier.trim();
-    if (!cleaned) {
-      setNotice({
-        type: 'err',
-        text: 'Please enter your username or email to continue.',
-      });
+    setInfoNote(null);
+    const trimmed = identifier.trim();
+    if (!trimmed) {
+      setFormError('Please enter your username or email to continue.');
       return;
     }
-    if (!password.trim()) {
-      setNotice({
-        type: 'err',
-        text: 'Please enter your password to continue.',
-      });
-      return;
-    }
-    onCredentialsLogin(cleaned, rememberMe);
+    setFormError(null);
+    onLocalLogin(trimmed, rememberMe);
   };
 
   const handleForgotPassword = () => {
-    const cleaned = identifier.trim();
-    setNotice({
-      type: 'info',
-      text: cleaned
-        ? `Password recovery instructions sent to ${cleaned}. You can also sign in instantly with Google.`
-        : 'Enter your email above or sign in directly using your Google account below.',
-    });
+    setFormError(null);
+    setInfoNote(
+      'Tap the Google button below for instant one-click sign-in, or enter your email to continue.'
+    );
   };
 
-  const handleAltProvider = (provider: 'Discord' | 'Facebook') => {
-    setNotice({
-      type: 'info',
-      text: `${provider} sign-in is linked via Google Auth — tap the Google icon or enter your username above to continue.`,
-    });
-  };
+  const displayedError = formError || authError;
 
   return (
     <div
-      className={`relative h-full w-full overflow-y-auto overflow-x-hidden mobile-scroll flex flex-col justify-between items-center px-5 py-5 pt-safe pb-safe transition-colors duration-300 ${
-        darkMode ? 'neo-login-canvas-dark text-white' : 'neo-login-canvas text-[#08102B]'
+      className={`relative h-full w-full overflow-y-auto overflow-x-hidden mobile-scroll flex flex-col justify-between items-center px-6 py-6 pt-safe pb-safe transition-colors duration-300 ${
+        darkMode
+          ? 'neo-login-canvas-dark text-white'
+          : 'neo-login-canvas text-[#081838]'
       }`}
     >
-      {/* Top-Left Sculpted Translucent Curved Arc */}
+      {/* Decorative Sculpted 3D Translucent Glass Spheres */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute -top-24 -left-24 w-64 h-64 rounded-full transition-colors ${
-          darkMode ? 'neo-orb-arc-dark' : 'neo-orb-arc'
-        }`}
-      />
-
-      {/* Mid-Right Floating Blue-White Glossy Orb */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute top-[21%] -right-12 w-28 h-28 rounded-full transition-colors ${
-          darkMode ? 'neo-orb-mid-dark' : 'neo-orb-mid'
-        }`}
-      />
-
-      {/* Bottom-Left Sculpted Curved Arc */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute -bottom-24 -left-24 w-52 h-52 rounded-full transition-colors ${
-          darkMode ? 'neo-orb-arc-dark' : 'neo-orb-arc'
-        }`}
-      />
-
-      {/* Bottom-Right Sculpted Corner Panel with "MORE THAN A GAME —" */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute -bottom-20 -right-16 w-48 h-52 rounded-[54px] transition-colors ${
-          darkMode ? 'neo-orb-arc-dark' : 'neo-orb-arc'
-        }`}
-      />
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute bottom-4 right-4 z-10 text-left leading-[1.4] text-[8.5px] font-semibold tracking-[0.18em] ${
-          darkMode ? 'text-sky-200/70' : 'text-[#4D5E7E]'
-        }`}
+        className="pointer-events-none absolute inset-0 overflow-hidden z-0"
       >
-        <div>MORE</div>
-        <div>THAN</div>
-        <div>A GAME</div>
         <div
-          className={`w-3 h-[1.5px] mt-1 ${
-            darkMode ? 'bg-sky-300/60' : 'bg-[#4D5E7E]/70'
+          className={`absolute -top-24 -left-24 w-[270px] h-[270px] rounded-full ${
+            darkMode ? 'neo-orb-arc-dark' : 'neo-orb-arc'
+          }`}
+        />
+        <div
+          className={`absolute top-[24%] -right-14 w-[138px] h-[138px] rounded-full ${
+            darkMode ? 'neo-orb-mid-dark' : 'neo-orb-mid'
+          }`}
+        />
+        <div
+          className={`absolute -bottom-28 -left-20 w-[235px] h-[235px] rounded-full ${
+            darkMode ? 'neo-orb-arc-dark' : 'neo-orb-arc'
           }`}
         />
       </div>
 
-      {/* Top-Right Neomorphic Theme Toggle Button (Moon Icon) */}
-      <div className="relative z-20 w-full flex justify-end shrink-0">
+      {/* Top Row: Right Theme Toggle Squircle */}
+      <div className="relative z-10 w-full flex items-center justify-end shrink-0">
         <button
           type="button"
           onClick={() => setDarkMode((prev) => !prev)}
-          aria-label={darkMode ? 'Switch to light neomorphic theme' : 'Switch to dark neomorphic theme'}
-          className={`w-11 h-11 rounded-[15px] flex items-center justify-center transition-transform active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+          aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
+          className={`w-[46px] h-[46px] rounded-[15px] flex items-center justify-center cursor-pointer transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
             darkMode
               ? 'neo-social-btn-dark text-sky-200'
-              : 'neo-social-btn text-[#0A1636]'
+              : 'neo-social-btn text-[#0b1c3e]'
           }`}
         >
           {darkMode ? (
-            <Sun className="w-[18px] h-[18px]" />
+            <Sun className="w-[20px] h-[20px]" />
           ) : (
-            <Moon className="w-[18px] h-[18px] fill-current" />
+            <Moon className="w-[19px] h-[19px] fill-[#0b1c3e] text-[#0b1c3e]" />
           )}
         </button>
       </div>
 
-      {/* Main Centered Login Content */}
-      <div className="relative z-20 w-full max-w-[340px] flex flex-col items-center my-auto py-2">
-        {/* Sculpted Neomorphic Squircle Emblem with 3-Wave Blue/White Flame Mark */}
+      {/* Center Content Column */}
+      <div className="relative z-10 w-full max-w-[348px] flex flex-col items-center my-auto py-2">
+        {/* 3D Sculpted Frosted Squircle Emblem */}
         <div
-          className={`w-[116px] h-[116px] rounded-[32px] flex items-center justify-center mb-5 ${
+          className={`w-[116px] h-[116px] rounded-[30px] flex items-center justify-center mb-6 ${
             darkMode ? 'neo-squircle-dark' : 'neo-squircle'
           }`}
         >
@@ -159,36 +115,36 @@ export function LoginPage({
             viewBox="0 0 120 120"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
-            className="w-[74px] h-[74px] drop-shadow-[0_10px_12px_rgba(14,56,168,0.28)]"
+            className="w-[74px] h-[74px] drop-shadow-[0_10px_14px_rgba(20,80,220,0.28)]"
             aria-hidden="true"
           >
             <defs>
               <linearGradient
-                id="ribbonDeep"
+                id="neoRibbonDeep"
                 x1="28"
                 y1="52"
                 x2="66"
                 y2="104"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop offset="0%" stopColor="#0E48E8" />
-                <stop offset="55%" stopColor="#0930B8" />
-                <stop offset="100%" stopColor="#04196E" />
+                <stop offset="0%" stopColor="#1D63FF" />
+                <stop offset="55%" stopColor="#1245D6" />
+                <stop offset="100%" stopColor="#08248A" />
               </linearGradient>
               <linearGradient
-                id="ribbonMid"
+                id="neoRibbonMid"
                 x1="34"
                 y1="32"
                 x2="82"
                 y2="92"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop offset="0%" stopColor="#2E9BFF" />
-                <stop offset="52%" stopColor="#1463F2" />
-                <stop offset="100%" stopColor="#0A34B5" />
+                <stop offset="0%" stopColor="#38BDF8" />
+                <stop offset="52%" stopColor="#2070F5" />
+                <stop offset="100%" stopColor="#1245D6" />
               </linearGradient>
               <linearGradient
-                id="ribbonTop"
+                id="neoRibbonTop"
                 x1="54"
                 y1="14"
                 x2="94"
@@ -196,84 +152,81 @@ export function LoginPage({
                 gradientUnits="userSpaceOnUse"
               >
                 <stop offset="0%" stopColor="#FFFFFF" />
-                <stop offset="58%" stopColor="#DCE7FF" />
-                <stop offset="100%" stopColor="#9DB7F8" />
+                <stop offset="58%" stopColor="#E0EEFF" />
+                <stop offset="100%" stopColor="#9EC5FF" />
               </linearGradient>
             </defs>
 
-            {/* Bottom-Left Deep Cobalt Ribbon */}
             <path
               d="M32 54C22 65 25 77 39 85C50 91 55 96 55 104C65 96 70 86 64 76C58 67 42 63 36 53C34.5 50.8 33.4 52.4 32 54Z"
-              fill="url(#ribbonDeep)"
+              fill="url(#neoRibbonDeep)"
             />
-
-            {/* Middle Vibrant Azure Ribbon */}
             <path
               d="M44 35C32 47 35 60 51 69C64 76 70 82 69 92C81 83 86 71 78 59C70 48 53 45 48 34C46.8 31.5 45.6 33.3 44 35Z"
-              fill="url(#ribbonMid)"
+              fill="url(#neoRibbonMid)"
             />
-
-            {/* Top-Right Pearl-White Ribbon */}
             <path
               d="M64 16C52 28 54 41 70 50C82 57 88 64 87 74C98 65 102 52 93 40C84 29 70 26 67 15C66.4 12.8 65.3 14.7 64 16Z"
-              fill="url(#ribbonTop)"
+              fill="url(#neoRibbonTop)"
             />
           </svg>
         </div>
 
-        {/* Welcome Back Heading & Subtitle */}
+        {/* Welcome Back Heading */}
         <h1
-          className={`font-display text-[28px] font-extrabold tracking-tight leading-tight text-center ${
-            darkMode ? 'text-white' : 'text-[#08102B]'
+          className={`font-display text-[31px] font-extrabold tracking-tight leading-tight text-center ${
+            darkMode ? 'text-white' : 'text-[#081838]'
           }`}
         >
           Welcome Back
         </h1>
         <p
-          className={`text-[12.5px] font-medium tracking-[0.2em] mt-1 mb-6 text-center ${
-            darkMode ? 'text-sky-200/75' : 'text-[#55637E]'
+          className={`mt-1.5 mb-7 text-[14.5px] font-medium tracking-[0.16em] text-center ${
+            darkMode ? 'text-sky-200/80' : 'text-[#445c84]'
           }`}
         >
           Sign in to continue
         </p>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="w-full space-y-3.5">
+        {/* Login Form */}
+        <form onSubmit={handleSubmit} className="w-full space-y-4">
           {/* Username or Email Input */}
-          <div
-            className={`h-[52px] rounded-[18px] px-4 flex items-center gap-3 transition-all focus-within:ring-2 focus-within:ring-blue-500/45 ${
+          <label
+            className={`w-full h-[56px] rounded-[18px] px-4 flex items-center gap-3.5 transition-all focus-within:ring-2 focus-within:ring-sky-400/80 ${
               darkMode ? 'neo-input-shell-dark' : 'neo-input-shell'
             }`}
           >
             <User
               className={`w-[19px] h-[19px] shrink-0 ${
-                darkMode ? 'text-sky-300/70' : 'text-[#5D6B85]'
+                darkMode ? 'text-sky-300/80' : 'text-[#5b7194]'
               }`}
             />
             <input
               type="text"
               value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
+              onChange={(e) => {
+                setIdentifier(e.target.value);
+                if (formError) setFormError(null);
+              }}
               placeholder="Username or Email"
               autoComplete="username"
-              aria-label="Username or Email"
-              className={`w-full bg-transparent text-[14.5px] font-medium focus:outline-none ${
+              className={`w-full bg-transparent text-[15px] font-medium focus:outline-none ${
                 darkMode
-                  ? 'text-white placeholder:text-sky-200/45'
-                  : 'text-[#0F1B38] placeholder:text-[#74829C]'
+                  ? 'text-white placeholder:text-sky-200/55'
+                  : 'text-[#081838] placeholder:text-[#6b7f9e]'
               }`}
             />
-          </div>
+          </label>
 
           {/* Password Input */}
-          <div
-            className={`h-[52px] rounded-[18px] px-4 flex items-center gap-3 transition-all focus-within:ring-2 focus-within:ring-blue-500/45 ${
+          <label
+            className={`w-full h-[56px] rounded-[18px] px-4 flex items-center gap-3.5 transition-all focus-within:ring-2 focus-within:ring-sky-400/80 ${
               darkMode ? 'neo-input-shell-dark' : 'neo-input-shell'
             }`}
           >
             <Lock
-              className={`w-[18px] h-[18px] shrink-0 ${
-                darkMode ? 'text-sky-300/70' : 'text-[#5D6B85]'
+              className={`w-[19px] h-[19px] shrink-0 ${
+                darkMode ? 'text-sky-300/80' : 'text-[#5b7194]'
               }`}
             />
             <input
@@ -282,54 +235,53 @@ export function LoginPage({
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
               autoComplete="current-password"
-              aria-label="Password"
-              className={`w-full bg-transparent text-[14px] font-medium focus:outline-none ${
+              className={`w-full bg-transparent text-[15px] font-medium focus:outline-none ${
                 darkMode
-                  ? 'text-white placeholder:text-sky-200/45'
-                  : 'text-[#0F1B38] placeholder:text-[#74829C]'
+                  ? 'text-white placeholder:text-sky-200/55'
+                  : 'text-[#081838] placeholder:text-[#6b7f9e]'
               }`}
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className={`min-h-[40px] min-w-[40px] -mr-2 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              className={`p-1 rounded-lg cursor-pointer transition-colors ${
                 darkMode
-                  ? 'text-sky-200/65 hover:text-white'
-                  : 'text-[#546380] hover:text-[#0F1B38]'
+                  ? 'text-sky-300/80 hover:text-white'
+                  : 'text-[#5b7194] hover:text-[#081838]'
               }`}
             >
               {showPassword ? (
-                <Eye className="w-[18px] h-[18px]" />
+                <Eye className="w-[19px] h-[19px]" />
               ) : (
-                <EyeOff className="w-[18px] h-[18px]" />
+                <EyeOff className="w-[19px] h-[19px]" />
               )}
             </button>
-          </div>
+          </label>
 
-          {/* Remember Me & Forgot Password? */}
-          <div className="flex items-center justify-between pt-0.5 pb-1 px-1">
+          {/* Remember Me & Forgot Password Row */}
+          <div className="flex items-center justify-between gap-2 pt-0.5 px-1">
             <button
               type="button"
               role="checkbox"
               aria-checked={rememberMe}
               onClick={() => setRememberMe((prev) => !prev)}
-              className="inline-flex items-center gap-2 min-h-[36px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg"
+              className="inline-flex items-center gap-2.5 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-md"
             >
               <span
-                className={`w-[20px] h-[20px] rounded-[6px] flex items-center justify-center transition-all ${
+                className={`w-[22px] h-[22px] rounded-[7px] flex items-center justify-center transition-colors ${
                   rememberMe
-                    ? 'bg-gradient-to-br from-[#2B73FF] to-[#1D4ED8] shadow-[0_4px_10px_rgba(37,99,235,0.38)] text-white'
+                    ? 'bg-[#1f62f0] text-white shadow-[0_4px_10px_rgba(31,98,240,0.35)]'
                     : darkMode
-                      ? 'bg-[#0e2047] border border-sky-300/30'
-                      : 'bg-[#E6EEFC] border border-white shadow-inner'
+                      ? 'bg-slate-800/80 border border-sky-300/35'
+                      : 'bg-white/80 border border-sky-300/70'
                 }`}
               >
-                {rememberMe && <Check className="w-3 h-3 stroke-[3]" />}
+                {rememberMe && <Check className="w-3.5 h-3.5 stroke-[3]" />}
               </span>
               <span
-                className={`text-[13px] font-medium whitespace-nowrap ${
-                  darkMode ? 'text-sky-100/90' : 'text-[#1E293B]'
+                className={`text-[14px] font-medium ${
+                  darkMode ? 'text-sky-100' : 'text-[#1c2f54]'
                 }`}
               >
                 Remember Me
@@ -339,150 +291,166 @@ export function LoginPage({
             <button
               type="button"
               onClick={handleForgotPassword}
-              className={`min-h-[36px] text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-                darkMode
-                  ? 'text-sky-300 hover:text-sky-200'
-                  : 'text-[#1D5BF6] hover:text-[#1544C4]'
+              className={`text-[14px] font-semibold cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-md ${
+                darkMode ? 'text-sky-300' : 'text-[#1b62f5]'
               }`}
             >
               Forgot Password?
             </button>
           </div>
 
-          {/* Inline Notice / Error */}
-          {(notice || authError) && (
+          {/* Inline Error or Info Message */}
+          {displayedError && (
             <p
-              className={`text-xs text-center px-2 ${
-                notice?.type === 'err' || authError
-                  ? darkMode
-                    ? 'text-rose-300'
-                    : 'text-rose-600'
-                  : darkMode
-                    ? 'text-sky-200'
-                    : 'text-[#1D4ED8]'
+              role="alert"
+              className={`text-center text-[13px] font-medium pt-0.5 leading-snug ${
+                darkMode ? 'text-rose-300' : 'text-[#dc2626]'
               }`}
             >
-              {authError || notice?.text}
+              {displayedError}
+            </p>
+          )}
+          {!displayedError && infoNote && (
+            <p
+              className={`text-center text-[12.5px] font-medium pt-0.5 leading-snug ${
+                darkMode ? 'text-sky-200' : 'text-[#1d5bd6]'
+              }`}
+            >
+              {infoNote}
             </p>
           )}
 
-          {/* Primary Glowing Blue Pill Login Button */}
-          <button
-            type="submit"
-            disabled={authBusy}
-            className="neo-login-btn relative w-full h-[54px] rounded-full text-white font-display text-[16px] font-bold tracking-wide flex items-center justify-center transition-all cursor-pointer disabled:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2"
-          >
-            <span>{authBusy ? 'Signing in...' : 'Login'}</span>
-            <span
-              aria-hidden="true"
-              className="absolute right-2.5 w-[36px] h-[36px] rounded-full bg-white/22 flex items-center justify-center"
+          {/* Glossy 3D Blue Pill Login Button */}
+          <div className="pt-1">
+            <button
+              type="submit"
+              disabled={authBusy}
+              className="neo-login-btn group relative w-full h-[58px] rounded-full flex items-center justify-center text-white font-display text-[17.5px] font-bold tracking-tight cursor-pointer disabled:opacity-70 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-400/75"
             >
-              <ArrowRight className="w-[17px] h-[17px] stroke-[2.4]" />
-            </span>
-          </button>
+              <span>Login</span>
+              <span
+                aria-hidden="true"
+                className="absolute right-2.5 w-[40px] h-[40px] rounded-full bg-white/22 border border-white/35 flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5"
+              >
+                <ArrowRight className="w-[18px] h-[18px] stroke-[2.4] text-white" />
+              </span>
+            </button>
+          </div>
         </form>
 
         {/* OR CONTINUE WITH Divider */}
-        <div className="w-full flex items-center gap-3 my-5">
+        <div className="w-full flex items-center gap-3.5 mt-7 mb-5">
           <div
-            className={`flex-1 h-px ${
-              darkMode ? 'bg-sky-200/18' : 'bg-[#B9C8E4]'
+            className={`h-px flex-1 ${
+              darkMode ? 'bg-sky-300/20' : 'bg-[#6b95d6]/30'
             }`}
           />
           <span
-            className={`text-[10px] font-semibold tracking-[0.2em] whitespace-nowrap ${
-              darkMode ? 'text-sky-200/65' : 'text-[#5A6782]'
+            className={`text-[11.5px] font-semibold tracking-[0.18em] uppercase whitespace-nowrap ${
+              darkMode ? 'text-sky-200/70' : 'text-[#4c6794]'
             }`}
           >
             OR CONTINUE WITH
           </span>
           <div
-            className={`flex-1 h-px ${
-              darkMode ? 'bg-sky-200/18' : 'bg-[#B9C8E4]'
+            className={`h-px flex-1 ${
+              darkMode ? 'bg-sky-300/20' : 'bg-[#6b95d6]/30'
             }`}
           />
         </div>
 
-        {/* 3 Neomorphic Social Login Buttons: Google, Discord, Facebook */}
-        <div className="flex items-center justify-center gap-4">
-          {/* Google */}
+        {/* Single Centered Google Squircle Button (Discord & Facebook Removed) */}
+        <div className="flex items-center justify-center">
           <button
             type="button"
             disabled={authBusy}
             onClick={onGoogleLogin}
             aria-label="Continue with Google"
-            className={`w-[56px] h-[56px] rounded-[18px] flex items-center justify-center transition-transform hover:-translate-y-0.5 active:scale-95 cursor-pointer disabled:opacity-60 ${
+            className={`w-[62px] h-[62px] rounded-[18px] flex items-center justify-center cursor-pointer transition-transform hover:scale-105 active:scale-95 disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
               darkMode ? 'neo-social-btn-dark' : 'neo-social-btn'
             }`}
           >
-            <svg viewBox="0 0 24 24" className="w-6 h-6" aria-hidden="true">
-              <path
-                fill="#EA4335"
-                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-              />
-              <path
-                fill="#4285F4"
-                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-              />
-            </svg>
-          </button>
-
-          {/* Discord */}
-          <button
-            type="button"
-            disabled={authBusy}
-            onClick={() => handleAltProvider('Discord')}
-            aria-label="Continue with Discord"
-            className={`w-[56px] h-[56px] rounded-[18px] flex items-center justify-center transition-transform hover:-translate-y-0.5 active:scale-95 cursor-pointer disabled:opacity-60 ${
-              darkMode ? 'neo-social-btn-dark' : 'neo-social-btn'
-            }`}
-          >
-            <span className="w-7 h-7 rounded-[8px] bg-[#5865F2] flex items-center justify-center">
-              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-white" aria-hidden="true">
-                <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+            {authBusy ? (
+              <Loader2 className="w-6 h-6 text-[#2070f5] animate-spin" />
+            ) : (
+              <svg viewBox="0 0 24 24" className="w-[27px] h-[27px]" aria-hidden="true">
+                <path
+                  fill="#EA4335"
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                />
+                <path
+                  fill="#4285F4"
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                />
               </svg>
-            </span>
-          </button>
-
-          {/* Facebook */}
-          <button
-            type="button"
-            disabled={authBusy}
-            onClick={() => handleAltProvider('Facebook')}
-            aria-label="Continue with Facebook"
-            className={`w-[56px] h-[56px] rounded-[18px] flex items-center justify-center transition-transform hover:-translate-y-0.5 active:scale-95 cursor-pointer disabled:opacity-60 ${
-              darkMode ? 'neo-social-btn-dark' : 'neo-social-btn'
-            }`}
-          >
-            <svg viewBox="0 0 24 24" className="w-7 h-7" aria-hidden="true">
-              <circle cx="12" cy="12" r="11" fill="#1877F2" />
-              <path
-                fill="#FFFFFF"
-                d="M15.12 13.1l.45-2.92h-2.8V8.28c0-.8.39-1.58 1.65-1.58h1.28V4.21s-1.16-.2-2.27-.2c-2.32 0-3.83 1.4-3.83 3.95v2.22H7.03v2.92h2.57v7.07a10.2 10.2 0 0 0 3.17 0V13.1h2.35z"
-              />
-            </svg>
+            )}
           </button>
         </div>
       </div>
 
-      {/* Bottom Tagline */}
-      <footer className="relative z-20 pt-3 pb-1 text-center shrink-0">
-        <p
-          className={`text-[10px] font-semibold tracking-[0.18em] whitespace-nowrap ${
-            darkMode ? 'text-sky-200/70' : 'text-[#4C5A76]'
+      {/* Bottom Premium Trust Assurances Footer */}
+      <footer className="relative z-10 w-full max-w-[348px] pt-4 pb-1 shrink-0">
+        <div
+          className={`rounded-[20px] px-3.5 py-2.5 backdrop-blur-xl transition-colors ${
+            darkMode
+              ? 'bg-white/[0.06] border border-sky-200/20 shadow-[0_8px_22px_-10px_rgba(2,8,23,0.7),inset_0_1px_1px_rgba(255,255,255,0.14)]'
+              : 'bg-white/55 border border-white/85 shadow-[0_10px_24px_-12px_rgba(37,99,235,0.22),inset_0_1px_1.5px_rgba(255,255,255,0.95)]'
           }`}
         >
-          PLAY <span className="mx-1">•</span> COMPETE{' '}
-          <span className="mx-1">•</span> GROW TOGETHER
-        </p>
+          <div
+            className={`flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] font-semibold tracking-[0.01em] leading-snug ${
+              darkMode ? 'text-sky-100/90' : 'text-[#153160]'
+            }`}
+          >
+            <span className="whitespace-nowrap">100% Withdrawal Available</span>
+            <span
+              aria-hidden="true"
+              className={`w-1 h-1 rounded-full shrink-0 ${
+                darkMode ? 'bg-sky-400/80' : 'bg-[#2563eb]/65'
+              }`}
+            />
+            <span className="whitespace-nowrap">Secure Account</span>
+          </div>
+
+          <div
+            aria-hidden="true"
+            className={`my-1.5 h-px w-full ${
+              darkMode
+                ? 'bg-gradient-to-r from-transparent via-sky-300/20 to-transparent'
+                : 'bg-gradient-to-r from-transparent via-[#3b82f6]/20 to-transparent'
+            }`}
+          />
+
+          <div
+            className={`flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10.5px] font-medium tracking-[0.01em] leading-snug ${
+              darkMode ? 'text-sky-200/80' : 'text-[#28477a]'
+            }`}
+          >
+            <span className="whitespace-nowrap">Data Protected</span>
+            <span
+              aria-hidden="true"
+              className={`w-1 h-1 rounded-full shrink-0 ${
+                darkMode ? 'bg-sky-400/75' : 'bg-[#2563eb]/55'
+              }`}
+            />
+            <span className="whitespace-nowrap">Trusted Payments</span>
+            <span
+              aria-hidden="true"
+              className={`w-1 h-1 rounded-full shrink-0 ${
+                darkMode ? 'bg-sky-400/75' : 'bg-[#2563eb]/55'
+              }`}
+            />
+            <span className="whitespace-nowrap">Real Rewards</span>
+          </div>
+        </div>
       </footer>
     </div>
   );

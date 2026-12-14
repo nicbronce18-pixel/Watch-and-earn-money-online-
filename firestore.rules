@@ -59,6 +59,14 @@ service cloud.firestore {
       return val is string && val.size() <= 64 && val.matches('^$|^[A-Za-z0-9_\\-]{6,64}$');
     }
 
+    function isValidCountryCode(val) {
+      return val is string && val.size() <= 2 && val.matches('^$|^[A-Z]{2}$');
+    }
+
+    function isValidCurrencyCode(val) {
+      return val is string && val.size() <= 3 && val.matches('^$|^[A-Z]{3}$');
+    }
+
     // -------------------------------------------------------------------------
     // Entity Validation Blueprints (Called on BOTH create and update)
     // -------------------------------------------------------------------------
@@ -96,6 +104,8 @@ service cloud.firestore {
         'bankAccountNumber',
         'bankIfsc',
         'bankName',
+        'countryCode',
+        'currencyCode',
         'createdAt',
         'updatedAt'
       ])
@@ -133,6 +143,8 @@ service cloud.firestore {
       && isValidIfsc(data.bankIfsc)
       && data.bankName is string
       && data.bankName.size() <= 80
+      && (!('countryCode' in data) || isValidCountryCode(data.countryCode))
+      && (!('currencyCode' in data) || isValidCurrencyCode(data.currencyCode))
       && data.createdAt is timestamp
       && data.updatedAt is timestamp;
     }
@@ -166,7 +178,7 @@ service cloud.firestore {
       && data.amount is number
       && data.amount > 0
       && data.amount <= 500000
-      && (data.type != 'ad_reward' || data.amount <= 50)
+      && (data.type != 'ad_reward' || data.amount <= 100)
       && data.title is string
       && data.title.size() >= 1
       && data.title.size() <= 120
@@ -323,7 +335,7 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if false;
+      allow list: if isAdmin();
 
       allow create: if isValidId(userId)
         && isOwner(userId)
@@ -356,13 +368,13 @@ service cloud.firestore {
               // Action 3: Save or update Bank Account payout details
               incoming().diff(existing()).affectedKeys().hasOnly(['bankHolderName', 'bankAccountNumber', 'bankIfsc', 'bankName', 'updatedAt'])
               ||
-              // Action 4: Credit Watch Ads reward (bounded <= ₹50 per watch)
+              // Action 4: Credit Watch Ads reward (bounded <= ₹100 per watch for regional ad rates)
               (
                 incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'totalEarned', 'adsWatched', 'updatedAt'])
                 && incoming().balance > existing().balance
-                && incoming().balance <= existing().balance + 50
+                && incoming().balance <= existing().balance + 100
                 && incoming().totalEarned > existing().totalEarned
-                && incoming().totalEarned <= existing().totalEarned + 50
+                && incoming().totalEarned <= existing().totalEarned + 100
                 && incoming().adsWatched == existing().adsWatched + 1
               )
               ||
@@ -372,6 +384,9 @@ service cloud.firestore {
                 && incoming().balance <= existing().balance - 100
                 && incoming().balance >= 0
               )
+              ||
+              // Action 6: Save or update Country & Currency selection
+              incoming().diff(existing()).affectedKeys().hasOnly(['countryCode', 'currencyCode', 'updatedAt'])
             )
           )
           ||
@@ -500,8 +515,10 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
     match /leaderboard/{userId} {
       allow get: if isValidId(userId)
-        && isSignedIn()
-        && resource.data.isPublic == true;
+        && (
+          isOwner(userId)
+          || (isSignedIn() && resource.data.isPublic == true)
+        );
 
       allow list: if isSignedIn()
         && resource.data.isPublic == true;
@@ -521,7 +538,7 @@ service cloud.firestore {
           (
             incoming().diff(existing()).affectedKeys().hasOnly(['totalEarned', 'adsWatched', 'updatedAt'])
             && incoming().totalEarned >= existing().totalEarned
-            && incoming().totalEarned <= existing().totalEarned + 50
+            && incoming().totalEarned <= existing().totalEarned + 100
             && incoming().adsWatched >= existing().adsWatched
             && incoming().adsWatched <= existing().adsWatched + 1
           )
@@ -529,7 +546,7 @@ service cloud.firestore {
           (
             incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'totalEarned', 'adsWatched', 'updatedAt'])
             && incoming().totalEarned >= existing().totalEarned
-            && incoming().totalEarned <= existing().totalEarned + 50
+            && incoming().totalEarned <= existing().totalEarned + 100
             && incoming().adsWatched >= existing().adsWatched
             && incoming().adsWatched <= existing().adsWatched + 1
           )

@@ -2,10 +2,15 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   calculateWithdrawalBreakdown,
+  formatDisplayTxnId,
+  formatHistoryDateGroup,
+  formatHistoryTimestamp,
   formatINR,
   generateCardLast4,
   generateReferralCode,
+  groupItemsByDate,
   maskAccountNumber,
+  sortLeaderboardEntries,
   validateBankDetails,
   validateUpiId,
   validateUtrNumber,
@@ -73,5 +78,46 @@ describe('BlueVault validation and formatting helpers', () => {
 
     assert.equal(generateReferralCode('ab12'), 'BVAB12XX');
     assert.match(formatINR(1250.5), /1,250\.50/);
+  });
+
+  it('groups history entries by date and formats display Txn IDs and timestamps', () => {
+    const refNow = new Date(2026, 5, 30, 14, 0, 0).getTime(); // 30 Jun 2026
+    const todayTs = new Date(2026, 5, 30, 10, 15, 0).getTime();
+    const yesterdayTs = new Date(2026, 5, 29, 11, 29, 0).getTime();
+    const mayTs = new Date(2026, 4, 1, 11, 24, 0).getTime();
+
+    assert.equal(formatHistoryDateGroup(todayTs, refNow), 'TODAY');
+    assert.equal(formatHistoryDateGroup(yesterdayTs, refNow), 'YESTERDAY');
+    assert.equal(formatHistoryDateGroup(mayTs, refNow), '01 MAY 2026');
+    assert.equal(formatHistoryTimestamp(yesterdayTs), '29 Jun, 11:29 AM');
+
+    assert.equal(formatDisplayTxnId('bank', 'BANK2480382'), 'BANK2480382');
+    assert.equal(formatDisplayTxnId('upi', 'WD-1042', 'UPI558787'), 'UPI558787');
+
+    const grouped = groupItemsByDate(
+      [
+        { id: 'a', createdAtMs: mayTs },
+        { id: 'b', createdAtMs: todayTs },
+        { id: 'c', createdAtMs: yesterdayTs },
+      ],
+      refNow
+    );
+    assert.deepEqual(
+      grouped.map((g) => g.label),
+      ['TODAY', 'YESTERDAY', '01 MAY 2026']
+    );
+  });
+
+  it('sorts real leaderboard entries by totalEarned desc, adsWatched desc, then name asc', () => {
+    const sorted = sortLeaderboardEntries([
+      { displayName: 'Zara', totalEarned: 150, adsWatched: 10 },
+      { displayName: 'Aarav', totalEarned: 150, adsWatched: 12 },
+      { displayName: 'Ranjan', totalEarned: 320, adsWatched: 24 },
+      { displayName: 'Bhavna', totalEarned: 150, adsWatched: 10 },
+    ]);
+    assert.deepEqual(
+      sorted.map((item) => item.displayName),
+      ['Ranjan', 'Aarav', 'Bhavna', 'Zara']
+    );
   });
 });

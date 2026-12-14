@@ -24,7 +24,8 @@ export interface NotificationItem {
 
 export function buildNotifications(
   transactions: WalletTransactionItem[],
-  withdrawals: WithdrawalRequestItem[]
+  withdrawals: WithdrawalRequestItem[],
+  formatAmount: (amountInr: number) => string = formatINR
 ): NotificationItem[] {
   const list: NotificationItem[] = [];
 
@@ -33,7 +34,7 @@ export function buildNotifications(
       list.push({
         id: `wd-paid-${w.id}-${w.updatedAtMs}`,
         kind: 'withdrawal_paid',
-        title: `Payout Verified · ${formatINR(w.netPayable)}`,
+        title: `Payout Verified · ${formatAmount(w.netPayable)}`,
         body: `${w.method === 'upi' ? 'UPI' : 'Bank'} transfer to ${w.destination}${w.utrNumber ? ` · UTR ${w.utrNumber}` : ''}`,
         createdAtMs: w.updatedAtMs,
       });
@@ -41,7 +42,7 @@ export function buildNotifications(
       list.push({
         id: `wd-app-${w.id}-${w.updatedAtMs}`,
         kind: 'withdrawal_pending',
-        title: `Withdrawal Approved · ${formatINR(w.netPayable)}`,
+        title: `Withdrawal Approved · ${formatAmount(w.netPayable)}`,
         body: `Request ${w.id} approved by admin and queued for payment verification.`,
         createdAtMs: w.updatedAtMs,
       });
@@ -49,7 +50,7 @@ export function buildNotifications(
       list.push({
         id: `wd-rej-${w.id}-${w.updatedAtMs}`,
         kind: 'withdrawal_rejected',
-        title: `Withdrawal Refunded · ${formatINR(w.grossAmount)}`,
+        title: `Withdrawal Refunded · ${formatAmount(w.grossAmount)}`,
         body: w.adminNote || `Request ${w.id} was rejected and refunded to your wallet.`,
         createdAtMs: w.updatedAtMs,
       });
@@ -57,8 +58,8 @@ export function buildNotifications(
       list.push({
         id: `wd-req-${w.id}`,
         kind: 'withdrawal_pending',
-        title: `Withdrawal Requested · ${formatINR(w.grossAmount)}`,
-        body: `Net payable ${formatINR(w.netPayable)} after ${w.feePercent}% fee · Pending admin approval.`,
+        title: `Withdrawal Requested · ${formatAmount(w.grossAmount)}`,
+        body: `Net payable ${formatAmount(w.netPayable)} after ${w.feePercent}% fee · Pending admin approval.`,
         createdAtMs: w.createdAtMs,
       });
     }
@@ -69,7 +70,7 @@ export function buildNotifications(
       list.push({
         id: `tx-ad-${tx.id}`,
         kind: 'reward',
-        title: `Reward Credited · +${formatINR(tx.amount)}`,
+        title: `Reward Credited · +${formatAmount(tx.amount)}`,
         body: `${tx.title} reward added to your BlueVault card.`,
         createdAtMs: tx.createdAtMs,
       });

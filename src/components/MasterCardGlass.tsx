@@ -5,12 +5,14 @@ interface MasterCardGlassProps {
   holderName: string;
   cardLast4?: string;
   balanceLabel?: string;
+  formattedBalance?: string;
 }
 
 export function MasterCardGlass({
   balance,
   holderName,
   balanceLabel = 'Available Balance',
+  formattedBalance,
 }: MasterCardGlassProps) {
   return (
     <div className="blue-master-card relative overflow-hidden rounded-[26px] px-6 py-5 aspect-[1.586/1] w-full flex flex-col justify-between select-none">
@@ -92,7 +94,7 @@ export function MasterCardGlass({
           {balanceLabel}
         </p>
         <p className="font-mono tabular-nums text-[33px] font-extrabold tracking-tight text-[#071433] leading-none">
-          {formatINR(balance)}
+          {formattedBalance ?? formatINR(balance)}
         </p>
         <div
           aria-hidden="true"

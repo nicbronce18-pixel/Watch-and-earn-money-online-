@@ -111,3 +111,107 @@ export function generateReferralCode(seed: string): string {
   const suffix = (clean.slice(0, 6) || 'BLUE88').padEnd(6, 'X');
   return `BV${suffix}`;
 }
+
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+export function formatHistoryDateGroup(
+  ms: number,
+  nowMs: number = Date.now()
+): string {
+  const date = new Date(ms);
+  const now = new Date(nowMs);
+  const startOfDate = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate()
+  ).getTime();
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  ).getTime();
+  const diffDays = Math.round((startOfToday - startOfDate) / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) return 'TODAY';
+  if (diffDays === 1) return 'YESTERDAY';
+
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = SHORT_MONTHS[date.getMonth()].toUpperCase();
+  const year = date.getFullYear();
+  return `${day} ${month} ${year}`;
+}
+
+export function formatHistoryTimestamp(ms: number): string {
+  const date = new Date(ms);
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = SHORT_MONTHS[date.getMonth()];
+  let hours = date.getHours();
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12 || 12;
+  const hh = String(hours).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${day} ${month}, ${hh}:${mm} ${ampm}`;
+}
+
+export function formatDisplayTxnId(
+  kind: 'bank' | 'upi' | 'ad_reward',
+  id: string,
+  utrNumber?: string
+): string {
+  const cleanUtr = (utrNumber || '').trim();
+  if (cleanUtr) return cleanUtr;
+  const cleanId = id.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (
+    cleanId.startsWith('BANK') ||
+    cleanId.startsWith('UPI') ||
+    cleanId.startsWith('EARN')
+  ) {
+    return cleanId.slice(0, 14);
+  }
+  const digits = cleanId.replace(/[^0-9]/g, '').slice(-7).padStart(7, '2');
+  const prefix = kind === 'bank' ? 'BANK' : kind === 'upi' ? 'UPI' : 'EARN';
+  return `${prefix}${digits}`;
+}
+
+export function groupItemsByDate<T extends { createdAtMs: number }>(
+  items: T[],
+  nowMs: number = Date.now()
+): { label: string; items: T[] }[] {
+  const sorted = [...items].sort((a, b) => b.createdAtMs - a.createdAtMs);
+  const groups: { label: string; items: T[] }[] = [];
+  for (const item of sorted) {
+    const label = formatHistoryDateGroup(item.createdAtMs, nowMs);
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) {
+      last.items.push(item);
+    } else {
+      groups.push({ label, items: [item] });
+    }
+  }
+  return groups;
+}
+
+export function sortLeaderboardEntries<
+  T extends { totalEarned: number; adsWatched: number; displayName: string },
+>(entries: T[]): T[] {
+  return [...entries].sort((a, b) => {
+    if (b.totalEarned !== a.totalEarned) return b.totalEarned - a.totalEarned;
+    if (b.adsWatched !== a.adsWatched) return b.adsWatched - a.adsWatched;
+    return a.displayName.localeCompare(b.displayName);
+  });
+}
+
+

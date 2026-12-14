@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   Home as HomeIcon,
@@ -7,7 +7,10 @@ import {
   User as UserIcon,
   Wallet as WalletIcon,
 } from 'lucide-react';
+import { AdminPanel } from './components/AdminPanel';
+import { CountrySelectionScreen } from './components/CountrySelectionScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { InterstitialAdOverlay } from './components/InterstitialAdOverlay';
 import { LeaderboardView } from './components/LeaderboardView';
 import { LoginPage } from './components/LoginPage';
 import { MasterCardGlass } from './components/MasterCardGlass';
@@ -17,12 +20,23 @@ import {
   NotificationsSheet,
 } from './components/NotificationsSheet';
 import { ProfileView } from './components/ProfileView';
-import { SplashScreen } from './components/SplashScreen';
 import { SupportSheet } from './components/SupportSheet';
 import { WalletView } from './components/WalletView';
 import { WatchAdsModal } from './components/WatchAdsModal';
 import { useBlueVault } from './hooks/useBlueVault';
-import { DEFAULT_AVATAR_URL } from './lib/constants';
+import { useExchangeRates } from './hooks/useExchangeRates';
+import {
+  ADMOB_CONFIG,
+  shouldShowInterstitial,
+  tryShowNativeInterstitialAd,
+} from './lib/admob';
+import { isAdminRoute } from './lib/adminStats';
+import { DEFAULT_AVATAR_URL, SPONSORED_ADS } from './lib/constants';
+import {
+  formatLocalCurrency,
+  getCountryByCode,
+  type CountryRegion,
+} from './lib/regions';
 
 type TabKey = 'home' | 'wallet' | 'leaderboard' | 'profile';
 
@@ -36,21 +50,34 @@ const NAV_TABS: { key: TabKey; label: string; icon: typeof HomeIcon }[] = [
 const NOTIF_READ_KEY = 'bluevault_notif_last_read_v1';
 const LOCAL_LOGIN_KEY = 'bluevault_logged_in_v1';
 
-function hasAutostartParam(): boolean {
+function hasQueryFlag(key: string): boolean {
   try {
-    return new URLSearchParams(window.location.search).get('autostart') === '1';
+    return new URLSearchParams(window.location.search).get(key) === '1';
   } catch {
     return false;
   }
 }
 
 function BlueVaultApp() {
-  const autostart = hasAutostartParam();
+  const autostart = hasQueryFlag('autostart');
+  const forceCountryStep = hasQueryFlag('country_step');
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [watchAdsOpen, setWatchAdsOpen] = useState(false);
+  const [rewardedAdIndex, setRewardedAdIndex] = useState(0);
+  const [completedRewardedCount, setCompletedRewardedCount] = useState(0);
+  const [lastInterstitialAtMs, setLastInterstitialAtMs] = useState(0);
+  const [interstitialOpen, setInterstitialOpen] = useState(false);
+  const [interstitialIndex, setInterstitialIndex] = useState(0);
+  const [pendingAdAction, setPendingAdAction] = useState<'home' | 'next' | null>(
+    null
+  );
   const [supportOpen, setSupportOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [showSplash, setShowSplash] = useState(!autostart);
+  const [editingCountry, setEditingCountry] = useState(false);
+  const [savingCountry, setSavingCountry] = useState(false);
+  const [backendFormattedBalance, setBackendFormattedBalance] = useState<string | null>(
+    null
+  );
   const [localLoggedIn, setLocalLoggedIn] = useState<boolean>(() => {
     if (autostart) return true;
     try {
@@ -69,9 +96,8 @@ function BlueVaultApp() {
   });
 
   const {
-    authReady,
+    accountLoaded,
     isSignedIn,
-    canUseAdminPanel,
     googlePhotoUrl,
     authBusy,
     authError,
@@ -79,28 +105,65 @@ function BlueVaultApp() {
     transactions,
     tickets,
     withdrawals,
-    adminWithdrawals,
-    leaderboard,
     leaderboardLoading,
     signInWithGoogle,
     logout,
     resetGuestSession,
+    saveCountryAndCurrency,
     creditAdReward,
     saveUpiId,
     saveBankAccount,
     withdrawFunds,
-    approveWithdrawal,
-    verifyWithdrawalPayment,
-    rejectWithdrawal,
     updateDisplayName,
     updateProfilePhoto,
     submitSupportTicket,
     refreshLeaderboard,
   } = useBlueVault();
 
+  const { rates, source: rateSource } = useExchangeRates();
+
+  const activeRegion = useMemo(
+    () => getCountryByCode(account.countryCode || 'IN'),
+    [account.countryCode]
+  );
+  const activeCountryCode = account.countryCode || activeRegion.code;
+  const activeCurrencyCode = account.currencyCode || activeRegion.currencyCode;
+
+  const formatAmount = useCallback(
+    (amountInr: number) =>
+      formatLocalCurrency(amountInr, activeCurrencyCode, rates, activeCountryCode),
+    [activeCurrencyCode, rates, activeCountryCode]
+  );
+
+  // Real-time backend conversion for primary wallet card balance
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams({
+      amountInr: String(account.balance),
+      currency: activeCurrencyCode,
+      country: activeCountryCode,
+    });
+    fetch(`/api/wallet/convert?${params.toString()}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { formatted?: string } | null) => {
+        if (!cancelled && data && typeof data.formatted === 'string') {
+          setBackendFormattedBalance(data.formatted);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setBackendFormattedBalance(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [account.balance, activeCurrencyCode, activeCountryCode]);
+
   const notifications = useMemo(
-    () => buildNotifications(transactions, withdrawals),
-    [transactions, withdrawals]
+    () => buildNotifications(transactions, withdrawals, formatAmount),
+    [transactions, withdrawals, formatAmount]
   );
 
   const unreadCount = useMemo(
@@ -118,31 +181,9 @@ function BlueVaultApp() {
     }
   };
 
-  const handleCredentialsLogin = (
-    usernameOrEmail: string,
-    rememberMe: boolean
-  ) => {
-    const friendlyName = usernameOrEmail.includes('@')
-      ? usernameOrEmail.split('@')[0]
-      : usernameOrEmail;
-    if (friendlyName.trim()) {
-      void updateDisplayName(friendlyName.trim());
-    }
-    setLocalLoggedIn(true);
-    setActiveTab('home');
-    try {
-      if (rememberMe) {
-        localStorage.setItem(LOCAL_LOGIN_KEY, 'true');
-      } else {
-        localStorage.removeItem(LOCAL_LOGIN_KEY);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  };
-
   const handleFullLogout = async () => {
     setLocalLoggedIn(false);
+    setEditingCountry(false);
     try {
       localStorage.removeItem(LOCAL_LOGIN_KEY);
     } catch {
@@ -156,26 +197,134 @@ function BlueVaultApp() {
     setActiveTab('home');
   };
 
+  const handleLocalLogin = (identifier: string, rememberMe: boolean) => {
+    const cleaned = identifier.trim();
+    if (cleaned) {
+      const derivedName = cleaned.includes('@')
+        ? cleaned.split('@')[0].replace(/[._-]+/g, ' ').trim()
+        : cleaned;
+      if (derivedName) {
+        const formatted = derivedName
+          .split(/\s+/)
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ');
+        void updateDisplayName(formatted);
+      }
+    }
+    setLocalLoggedIn(true);
+    try {
+      if (rememberMe) {
+        localStorage.setItem(LOCAL_LOGIN_KEY, 'true');
+      } else {
+        localStorage.removeItem(LOCAL_LOGIN_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleConfirmCountry = async (country: CountryRegion) => {
+    setSavingCountry(true);
+    try {
+      const res = await saveCountryAndCurrency(country.code, country.currencyCode);
+      if (!res.ok) {
+        throw new Error(res.error || 'Could not save country selection.');
+      }
+      setEditingCountry(false);
+    } finally {
+      setSavingCountry(false);
+    }
+  };
+
+  const executeAdTransition = useCallback((action: 'home' | 'next') => {
+    if (action === 'next') {
+      setRewardedAdIndex((prev) => (prev + 1) % SPONSORED_ADS.length);
+      setWatchAdsOpen(true);
+    } else {
+      setWatchAdsOpen(false);
+    }
+  }, []);
+
+  const handleRewardClaimed = useCallback(() => {
+    setCompletedRewardedCount((prev) => prev + 1);
+  }, []);
+
+  const handleAdFinishTransition = useCallback(
+    async (action: 'home' | 'next') => {
+      const now = Date.now();
+      const triggerInterstitial = shouldShowInterstitial({
+        completedRewardedCount,
+        lastShownAtMs: lastInterstitialAtMs,
+        nowMs: now,
+      });
+
+      if (!triggerInterstitial) {
+        executeAdTransition(action);
+        return;
+      }
+
+      setLastInterstitialAtMs(now);
+      const handledNatively = await tryShowNativeInterstitialAd(
+        ADMOB_CONFIG.interstitialAdUnitId
+      );
+      if (handledNatively) {
+        executeAdTransition(action);
+        return;
+      }
+
+      setWatchAdsOpen(false);
+      setPendingAdAction(action);
+      setInterstitialIndex((prev) => prev + 1);
+      setInterstitialOpen(true);
+    },
+    [completedRewardedCount, lastInterstitialAtMs, executeAdTransition]
+  );
+
+  const handleInterstitialClose = useCallback(() => {
+    setInterstitialOpen(false);
+    const action = pendingAdAction ?? 'home';
+    setPendingAdAction(null);
+    executeAdTransition(action);
+  }, [pendingAdAction, executeAdTransition]);
+
   const isAuthenticated = isSignedIn || localLoggedIn;
 
   if (!isAuthenticated) {
     return (
       <MobileAppShell>
-        {showSplash && (
-          <SplashScreen
-            ready={authReady}
-            onComplete={() => setShowSplash(false)}
-          />
-        )}
         <LoginPage
           authBusy={authBusy}
           authError={authError}
           onGoogleLogin={signInWithGoogle}
-          onCredentialsLogin={handleCredentialsLogin}
+          onLocalLogin={handleLocalLogin}
         />
       </MobileAppShell>
     );
   }
+
+  const needsCountrySelection =
+    accountLoaded &&
+    (!account.countryCode || !account.currencyCode) &&
+    (!autostart || forceCountryStep);
+
+  if (needsCountrySelection || editingCountry) {
+    return (
+      <MobileAppShell>
+        <CountrySelectionScreen
+          initialCountryCode={account.countryCode || 'IN'}
+          rates={rates}
+          rateSource={rateSource}
+          saving={savingCountry}
+          allowCancel={editingCountry && Boolean(account.countryCode)}
+          onCancel={() => setEditingCountry(false)}
+          onConfirm={handleConfirmCountry}
+        />
+      </MobileAppShell>
+    );
+  }
+
+  const cardFormattedBalance =
+    backendFormattedBalance ?? formatAmount(account.balance);
 
   return (
     <MobileAppShell screenClassName="blue-glass-canvas text-slate-900">
@@ -192,56 +341,55 @@ function BlueVaultApp() {
         <div className="absolute inset-0 blue-glass-grain" />
       </div>
 
-      {showSplash && (
-        <SplashScreen
-          ready={authReady}
-          onComplete={() => setShowSplash(false)}
-        />
+      {/* Compact Mobile Top Bar: Only on Home Page (Left Profile Image — Right Notification Icon) */}
+      {activeTab === 'home' && (
+        <header className="relative z-30 h-14 shrink-0 pt-safe">
+          <div className="h-full px-4 flex items-center justify-between gap-3">
+            {/* Left Corner: Profile Image */}
+            <button
+              type="button"
+              onClick={() => setActiveTab('profile')}
+              aria-label="Open Profile"
+              className="min-h-[44px] min-w-[44px] -ml-1 flex items-center justify-start cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-full shrink-0"
+            >
+              <span className="w-9 h-9 rounded-full overflow-hidden border-2 border-white shadow-[0_6px_14px_rgba(59,130,246,0.22)] bg-sky-100 block">
+                <img
+                  src={account.photoURL || DEFAULT_AVATAR_URL}
+                  alt={account.displayName}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </span>
+            </button>
+
+            {/* Right Corner: Notification Icon */}
+            <button
+              type="button"
+              onClick={() => setNotificationsOpen(true)}
+              aria-label={
+                unreadCount > 0
+                  ? `Notifications (${unreadCount} unread)`
+                  : 'Notifications'
+              }
+              className="relative min-h-[44px] min-w-[44px] -mr-1 rounded-full glass-header-btn text-[#1b5cd6] hover:bg-white transition-colors inline-flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+              <Bell className="w-[18px] h-[18px] text-[#1b5cd6]" />
+              {unreadCount > 0 && (
+                <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#388bf8] border border-white font-mono tabular-nums text-[10px] font-bold text-white flex items-center justify-center leading-none shadow-sm">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </header>
       )}
 
-      {/* Compact Mobile Top Bar: Left Profile Image — Right Notification Icon */}
-      <header className="relative z-30 h-14 shrink-0 pt-safe">
-        <div className="h-full px-4 flex items-center justify-between gap-3">
-          {/* Left Corner: Profile Image */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('profile')}
-            aria-label="Open Profile"
-            className="min-h-[44px] min-w-[44px] -ml-1 flex items-center justify-start cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-full shrink-0"
-          >
-            <span className="w-9 h-9 rounded-full overflow-hidden border-2 border-white shadow-[0_6px_14px_rgba(59,130,246,0.22)] bg-sky-100 block">
-              <img
-                src={account.photoURL || DEFAULT_AVATAR_URL}
-                alt={account.displayName}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
-              />
-            </span>
-          </button>
-
-          {/* Right Corner: Notification Icon */}
-          <button
-            type="button"
-            onClick={() => setNotificationsOpen(true)}
-            aria-label={
-              unreadCount > 0
-                ? `Notifications (${unreadCount} unread)`
-                : 'Notifications'
-            }
-            className="relative min-h-[44px] min-w-[44px] -mr-1 rounded-full glass-header-btn text-[#1b5cd6] hover:bg-white transition-colors inline-flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-          >
-            <Bell className="w-[18px] h-[18px] text-[#1b5cd6]" />
-            {unreadCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#388bf8] border border-white font-mono tabular-nums text-[10px] font-bold text-white flex items-center justify-center leading-none shadow-sm">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            )}
-          </button>
-        </div>
-      </header>
-
       {/* Scrollable Mobile Content Area */}
-      <main className="relative z-10 flex-1 overflow-y-auto overflow-x-hidden mobile-scroll px-4 pt-2 pb-24 flex flex-col">
+      <main
+        className={`relative z-10 flex-1 overflow-y-auto overflow-x-hidden mobile-scroll px-4 pb-24 flex flex-col ${
+          activeTab === 'home' ? 'pt-2' : 'pt-[max(1rem,env(safe-area-inset-top))]'
+        }`}
+      >
         {activeTab === 'home' && (
           <div className="flex-1 flex flex-col items-center pb-3">
             {/* Upper Breathing Space so Greeting & Card Sit Comfortably Lower */}
@@ -264,6 +412,7 @@ function BlueVaultApp() {
               {/* Mastercard-style Blue Glass Card */}
               <MasterCardGlass
                 balance={account.balance}
+                formattedBalance={cardFormattedBalance}
                 holderName={account.displayName}
                 cardLast4={account.cardLast4}
               />
@@ -298,25 +447,30 @@ function BlueVaultApp() {
             account={account}
             transactions={transactions}
             withdrawals={withdrawals}
-            adminWithdrawals={adminWithdrawals}
             isSignedIn={isSignedIn}
-            canUseAdminPanel={canUseAdminPanel}
+            countryCode={activeCountryCode}
+            currencyCode={activeCurrencyCode}
+            rates={rates}
+            rateSource={rateSource}
             onSignIn={signInWithGoogle}
             onSaveUpi={saveUpiId}
             onSaveBank={saveBankAccount}
             onWithdraw={withdrawFunds}
-            onApproveWithdrawal={approveWithdrawal}
-            onVerifyWithdrawalPayment={verifyWithdrawalPayment}
-            onRejectWithdrawal={rejectWithdrawal}
           />
         )}
 
         {activeTab === 'leaderboard' && (
           <LeaderboardView
-            items={leaderboard}
-            currentUserId={account.uid}
+            currentUser={{
+              uid: account.uid,
+              displayName: account.displayName,
+              photoURL: account.photoURL,
+              totalEarned: account.totalEarned,
+              adsWatched: account.adsWatched,
+            }}
             loading={leaderboardLoading}
             onRefresh={refreshLeaderboard}
+            formatAmount={formatAmount}
           />
         )}
 
@@ -334,6 +488,8 @@ function BlueVaultApp() {
             onUpdatePhoto={updateProfilePhoto}
             onOpenWallet={() => setActiveTab('wallet')}
             onOpenSupport={() => setSupportOpen(true)}
+            onChangeCountry={() => setEditingCountry(true)}
+            formatAmount={formatAmount}
           />
         )}
       </main>
@@ -383,8 +539,23 @@ function BlueVaultApp() {
       {/* Interactive Mobile Bottom Sheets */}
       <WatchAdsModal
         open={watchAdsOpen}
+        countryCode={activeCountryCode}
+        currencyCode={activeCurrencyCode}
+        rates={rates}
+        adIndex={rewardedAdIndex}
         onClose={() => setWatchAdsOpen(false)}
+        onNextAd={() =>
+          setRewardedAdIndex((prev) => (prev + 1) % SPONSORED_ADS.length)
+        }
         onClaimReward={creditAdReward}
+        onRewardClaimed={handleRewardClaimed}
+        onFinishTransition={handleAdFinishTransition}
+      />
+
+      <InterstitialAdOverlay
+        open={interstitialOpen}
+        creativeIndex={interstitialIndex}
+        onClose={handleInterstitialClose}
       />
 
       <NotificationsSheet
@@ -407,9 +578,15 @@ function BlueVaultApp() {
 }
 
 export default function App() {
+  const showStandaloneAdmin = isAdminRoute(
+    window.location.pathname,
+    window.location.search,
+    window.location.hash
+  );
+
   return (
     <ErrorBoundary>
-      <BlueVaultApp />
+      {showStandaloneAdmin ? <AdminPanel /> : <BlueVaultApp />}
     </ErrorBoundary>
   );
 }

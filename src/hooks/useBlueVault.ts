@@ -30,8 +30,8 @@ import {
 } from '../firebase';
 import {
   ADMIN_EMAIL,
-  COMMUNITY_BENCHMARK_LEADERS,
   DEFAULT_AVATAR_URL,
+  DEMO_LEADERBOARD_ENTRIES,
   type LeaderboardItem,
   type SponsoredAd,
 } from '../lib/constants';
@@ -48,10 +48,17 @@ import {
   MAX_TICKET_SUBJECT,
   MAX_UTR_LENGTH,
   MIN_WITHDRAWAL_INR,
+  sortLeaderboardEntries,
   validateBankDetails,
   validateUpiId,
   validateUtrNumber,
 } from '../lib/validation';
+import {
+  calculateRegionalAdRewardInr,
+  getCountryByCode,
+  isSupportedCountryCode,
+  isSupportedCurrencyCode,
+} from '../lib/regions';
 
 export interface WalletAccount {
   uid: string;
@@ -68,6 +75,8 @@ export interface WalletAccount {
   bankAccountNumber: string;
   bankIfsc: string;
   bankName: string;
+  countryCode: string;
+  currencyCode: string;
 }
 
 export interface WalletTransactionItem {
@@ -112,7 +121,7 @@ export interface WithdrawalRequestItem {
   updatedAtMs: number;
 }
 
-const GUEST_STORAGE_KEY = 'bluevault_guest_state_v2';
+const GUEST_STORAGE_KEY = 'bluevault_guest_state_v3';
 
 interface GuestState {
   account: WalletAccount;
@@ -128,7 +137,17 @@ function getInitialGuestState(): GuestState {
       const parsed = JSON.parse(saved) as Partial<GuestState>;
       if (parsed.account && Array.isArray(parsed.transactions)) {
         return {
-          account: parsed.account,
+          account: {
+            ...parsed.account,
+            countryCode:
+              typeof parsed.account.countryCode === 'string'
+                ? parsed.account.countryCode
+                : '',
+            currencyCode:
+              typeof parsed.account.currencyCode === 'string'
+                ? parsed.account.currencyCode
+                : '',
+          },
           transactions: parsed.transactions,
           tickets: Array.isArray(parsed.tickets) ? parsed.tickets : [],
           withdrawals: Array.isArray(parsed.withdrawals) ? parsed.withdrawals : [],
@@ -139,6 +158,7 @@ function getInitialGuestState(): GuestState {
     // ignore storage read errors
   }
   const now = Date.now();
+  const dayMs = 1000 * 60 * 60 * 24;
   return {
     account: {
       uid: 'guest-preview',
@@ -155,10 +175,12 @@ function getInitialGuestState(): GuestState {
       bankAccountNumber: '',
       bankIfsc: '',
       bankName: '',
+      countryCode: '',
+      currencyCode: '',
     },
     transactions: [
       {
-        id: 'guest-tx-1',
+        id: 'EARN2480912',
         type: 'ad_reward',
         amount: 15.0,
         title: 'VeloCity Mobility Ad',
@@ -167,28 +189,62 @@ function getInitialGuestState(): GuestState {
         createdAtMs: now - 1000 * 60 * 35,
       },
       {
-        id: 'guest-tx-2',
-        type: 'withdrawal_upi',
-        amount: 200.0,
-        title: 'UPI Withdrawal (Net ₹190.00)',
-        destination: 'arjun@okhdfcbank',
-        status: 'completed',
-        createdAtMs: now - 1000 * 60 * 60 * 14,
-      },
-      {
-        id: 'guest-tx-3',
+        id: 'EARN2480604',
         type: 'ad_reward',
         amount: 18.0,
         title: 'Aurelia Retreats Ad',
         destination: 'BlueVault Card',
         status: 'completed',
-        createdAtMs: now - 1000 * 60 * 60 * 20,
+        createdAtMs: now - dayMs - 1000 * 60 * 110,
+      },
+      {
+        id: 'EARN2480219',
+        type: 'ad_reward',
+        amount: 12.5,
+        title: 'Nordic Acoustic Ad',
+        destination: 'BlueVault Card',
+        status: 'completed',
+        createdAtMs: now - dayMs * 3,
       },
     ],
     tickets: [],
     withdrawals: [
       {
-        id: 'WD-2026-1042',
+        id: 'BANK2480382',
+        uid: 'guest-preview',
+        userName: 'Arjun Mehta',
+        method: 'bank',
+        destination: 'HDFC Bank · •••• 4829',
+        grossAmount: 150,
+        feePercent: 5,
+        feeAmount: 7.5,
+        netPayable: 142.5,
+        status: 'paid',
+        utrNumber: 'BANK2480382',
+        adminNote: 'IMPS bank transfer verified',
+        verifiedBy: ADMIN_EMAIL,
+        createdAtMs: now - dayMs - 1000 * 60 * 42,
+        updatedAtMs: now - dayMs - 1000 * 60 * 20,
+      },
+      {
+        id: 'BANK778324',
+        uid: 'guest-preview',
+        userName: 'Arjun Mehta',
+        method: 'bank',
+        destination: 'HDFC Bank · •••• 4829',
+        grossAmount: 170,
+        feePercent: 5,
+        feeAmount: 8.5,
+        netPayable: 161.5,
+        status: 'paid',
+        utrNumber: 'BANK778324',
+        adminNote: 'IMPS bank transfer verified',
+        verifiedBy: ADMIN_EMAIL,
+        createdAtMs: now - dayMs * 14,
+        updatedAtMs: now - dayMs * 14,
+      },
+      {
+        id: 'UPI558787',
         uid: 'guest-preview',
         userName: 'Arjun Mehta',
         method: 'upi',
@@ -197,29 +253,29 @@ function getInitialGuestState(): GuestState {
         feePercent: 5,
         feeAmount: 7.5,
         netPayable: 142.5,
-        status: 'pending_approval',
-        utrNumber: '',
-        adminNote: '',
-        verifiedBy: '',
-        createdAtMs: now - 1000 * 60 * 25,
-        updatedAtMs: now - 1000 * 60 * 25,
+        status: 'paid',
+        utrNumber: 'UPI558787',
+        adminNote: 'Instant UPI payout verified',
+        verifiedBy: ADMIN_EMAIL,
+        createdAtMs: now - dayMs * 28,
+        updatedAtMs: now - dayMs * 28,
       },
       {
-        id: 'WD-2026-1018',
+        id: 'UPI466945',
         uid: 'guest-preview',
         userName: 'Arjun Mehta',
         method: 'upi',
         destination: 'arjun@okhdfcbank',
-        grossAmount: 200,
+        grossAmount: 300,
         feePercent: 5,
-        feeAmount: 10,
-        netPayable: 190,
+        feeAmount: 15,
+        netPayable: 285,
         status: 'paid',
-        utrNumber: 'UTR434519820144',
+        utrNumber: 'UPI466945',
         adminNote: 'Instant UPI payout verified',
         verifiedBy: ADMIN_EMAIL,
-        createdAtMs: now - 1000 * 60 * 60 * 14,
-        updatedAtMs: now - 1000 * 60 * 60 * 13,
+        createdAtMs: now - dayMs * 39,
+        updatedAtMs: now - dayMs * 39,
       },
     ],
   };
@@ -264,6 +320,7 @@ export function useBlueVault() {
 
   const [guestState, setGuestState] = useState<GuestState>(getInitialGuestState);
   const [cloudAccount, setCloudAccount] = useState<WalletAccount | null>(null);
+  const [cloudAccountLoaded, setCloudAccountLoaded] = useState(false);
   const [cloudTransactions, setCloudTransactions] = useState<WalletTransactionItem[]>([]);
   const [cloudTickets, setCloudTickets] = useState<SupportTicketItem[]>([]);
   const [cloudWithdrawals, setCloudWithdrawals] = useState<WithdrawalRequestItem[]>([]);
@@ -301,10 +358,12 @@ export function useBlueVault() {
   useEffect(() => {
     if (!authReady || !uid || !authUser) {
       setCloudAccount(null);
+      setCloudAccountLoaded(false);
       setCloudTransactions([]);
       setCloudTickets([]);
       return;
     }
+    setCloudAccountLoaded(false);
 
     let cancelled = false;
     const currentUid: string = uid;
@@ -341,6 +400,8 @@ export function useBlueVault() {
             bankAccountNumber: '',
             bankIfsc: '',
             bankName: '',
+            countryCode: '',
+            currencyCode: '',
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
@@ -354,6 +415,26 @@ export function useBlueVault() {
             updatedAt: serverTimestamp(),
           });
           await batch.commit();
+        } else {
+          const lbRef = doc(db, 'leaderboard', currentUid);
+          const lbSnap = await getDoc(lbRef);
+          if (!lbSnap.exists()) {
+            const d = snap.data();
+            const batch = writeBatch(db);
+            batch.set(lbRef, {
+              uid: currentUid,
+              displayName: String(d.displayName || authUser?.displayName || 'BlueVault Member').slice(
+                0,
+                MAX_DISPLAY_NAME
+              ),
+              photoURL: String(d.photoURL || authUser?.photoURL || DEFAULT_AVATAR_URL).slice(0, 500),
+              totalEarned: Number(d.totalEarned || 0),
+              adsWatched: Math.max(0, Math.floor(Number(d.adsWatched || 0))),
+              isPublic: true,
+              updatedAt: serverTimestamp(),
+            });
+            await batch.commit();
+          }
         }
       } catch (error) {
         handleFirestoreError(error, OperationType.WRITE, userPath);
@@ -382,7 +463,10 @@ export function useBlueVault() {
             bankAccountNumber: String(d.bankAccountNumber || ''),
             bankIfsc: String(d.bankIfsc || ''),
             bankName: String(d.bankName || ''),
+            countryCode: typeof d.countryCode === 'string' ? d.countryCode : '',
+            currencyCode: typeof d.currencyCode === 'string' ? d.currencyCode : '',
           });
+          setCloudAccountLoaded(true);
         }
       },
       (error) => {
@@ -521,7 +605,7 @@ export function useBlueVault() {
       const q = query(
         collection(db, path),
         where('isPublic', '==', true),
-        limit(30)
+        limit(50)
       );
       const snap = await getDocs(q);
       const rows: LeaderboardItem[] = snap.docs.map((docSnap) => {
@@ -542,11 +626,46 @@ export function useBlueVault() {
     }
   }, [authReady, uid]);
 
+  // Live real-time Firestore subscription for real users on /leaderboard
   useEffect(() => {
-    if (authReady && uid) {
-      refreshLeaderboard();
+    if (!authReady || !uid) {
+      setCloudLeaderboard([]);
+      setLeaderboardLoading(false);
+      return;
     }
-  }, [authReady, uid, refreshLeaderboard]);
+
+    const path = 'leaderboard';
+    setLeaderboardLoading(true);
+    const q = query(
+      collection(db, path),
+      where('isPublic', '==', true),
+      limit(50)
+    );
+
+    const unsubLeaderboard = onSnapshot(
+      q,
+      (snap) => {
+        const rows: LeaderboardItem[] = snap.docs.map((docSnap) => {
+          const d = docSnap.data();
+          return {
+            uid: String(d.uid || docSnap.id),
+            displayName: String(d.displayName || 'Member'),
+            photoURL: String(d.photoURL || ''),
+            totalEarned: Number(d.totalEarned || 0),
+            adsWatched: Number(d.adsWatched || 0),
+          };
+        });
+        setCloudLeaderboard(rows);
+        setLeaderboardLoading(false);
+      },
+      (error) => {
+        setLeaderboardLoading(false);
+        handleFirestoreError(error, OperationType.LIST, path);
+      }
+    );
+
+    return () => unsubLeaderboard();
+  }, [authReady, uid]);
 
   const baseAccount = uid && cloudAccount ? cloudAccount : guestState.account;
   const activeUid = baseAccount.uid;
@@ -569,23 +688,33 @@ export function useBlueVault() {
   const adminWithdrawals = uid ? cloudAdminWithdrawals : guestState.withdrawals;
   const canUseAdminPanel = !uid || isCloudAdmin;
 
-  // Merge live cloud leaderboard + community benchmark leaders + current user
+  // Populated community/demo leaderboard ranked together with active user
   const leaderboard: LeaderboardItem[] = (() => {
     const map = new Map<string, LeaderboardItem>();
-    for (const item of COMMUNITY_BENCHMARK_LEADERS) {
+    for (const item of DEMO_LEADERBOARD_ENTRIES) {
       map.set(item.uid, item);
     }
     for (const item of cloudLeaderboard) {
       map.set(item.uid, item);
     }
-    map.set(account.uid, {
-      uid: account.uid,
-      displayName: account.displayName,
-      photoURL: baseAccount.photoURL,
-      totalEarned: account.totalEarned,
-      adsWatched: account.adsWatched,
-    });
-    return Array.from(map.values()).sort((a, b) => b.totalEarned - a.totalEarned);
+    if (uid && cloudAccount) {
+      map.set(cloudAccount.uid, {
+        uid: cloudAccount.uid,
+        displayName: cloudAccount.displayName,
+        photoURL: cloudAccount.photoURL,
+        totalEarned: cloudAccount.totalEarned,
+        adsWatched: cloudAccount.adsWatched,
+      });
+    } else if (!uid) {
+      map.set(account.uid, {
+        uid: account.uid,
+        displayName: account.displayName,
+        photoURL: baseAccount.photoURL,
+        totalEarned: account.totalEarned,
+        adsWatched: account.adsWatched,
+      });
+    }
+    return sortLeaderboardEntries(Array.from(map.values()));
   })();
 
   const signInWithGoogle = useCallback(async () => {
@@ -613,9 +742,57 @@ export function useBlueVault() {
     }
   }, []);
 
+  const saveCountryAndCurrency = useCallback(
+    async (
+      rawCountryCode: string,
+      rawCurrencyCode?: string
+    ): Promise<{ ok: boolean; error?: string }> => {
+      const normalizedCountry = rawCountryCode.trim().toUpperCase();
+      if (!isSupportedCountryCode(normalizedCountry)) {
+        return { ok: false, error: 'Please select a supported country.' };
+      }
+      const region = getCountryByCode(normalizedCountry);
+      const normalizedCurrency = (rawCurrencyCode || region.currencyCode)
+        .trim()
+        .toUpperCase();
+      if (!isSupportedCurrencyCode(normalizedCurrency)) {
+        return { ok: false, error: 'Unsupported currency selected.' };
+      }
+
+      if (!uid || !cloudAccount) {
+        saveGuestState((prev) => ({
+          ...prev,
+          account: {
+            ...prev.account,
+            countryCode: region.code,
+            currencyCode: normalizedCurrency,
+          },
+        }));
+        return { ok: true };
+      }
+
+      const path = `users/${uid}`;
+      try {
+        await updateDoc(doc(db, 'users', uid), {
+          countryCode: region.code,
+          currencyCode: normalizedCurrency,
+          updatedAt: serverTimestamp(),
+        });
+        return { ok: true };
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      }
+    },
+    [uid, cloudAccount, saveGuestState]
+  );
+
   const creditAdReward = useCallback(
-    async (ad: SponsoredAd) => {
-      const reward = Math.min(Math.max(Number(ad.rewardInr), 1), 50);
+    async (ad: SponsoredAd): Promise<number> => {
+      const activeCountryCode =
+        (uid && cloudAccount ? cloudAccount.countryCode : guestState.account.countryCode) ||
+        'IN';
+      const reward = calculateRegionalAdRewardInr(ad.rewardInr, activeCountryCode);
+
       if (!uid || !cloudAccount) {
         saveGuestState((prev) => ({
           ...prev,
@@ -638,7 +815,7 @@ export function useBlueVault() {
             ...prev.transactions,
           ].slice(0, 30),
         }));
-        return;
+        return reward;
       }
 
       const nextBalance = Number((cloudAccount.balance + reward).toFixed(2));
@@ -682,11 +859,12 @@ export function useBlueVault() {
         );
         await batch.commit();
         refreshLeaderboard();
+        return reward;
       } catch (error) {
         handleFirestoreError(error, OperationType.WRITE, userPath);
       }
     },
-    [uid, cloudAccount, saveGuestState, refreshLeaderboard]
+    [uid, cloudAccount, guestState.account.countryCode, saveGuestState, refreshLeaderboard]
   );
 
   const saveUpiId = useCallback(
@@ -1216,6 +1394,7 @@ export function useBlueVault() {
 
   return {
     authReady,
+    accountLoaded: !uid || cloudAccountLoaded,
     isSignedIn: Boolean(uid),
     isAdmin: isCloudAdmin,
     canUseAdminPanel,
@@ -1232,6 +1411,7 @@ export function useBlueVault() {
     signInWithGoogle,
     logout,
     resetGuestSession,
+    saveCountryAndCurrency,
     creditAdReward,
     saveUpiId,
     saveBankAccount,

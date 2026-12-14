@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Copy,
   FileText,
+  Globe,
   Headphones,
   Info,
   KeyRound,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { WalletAccount } from '../hooks/useBlueVault';
 import { DEFAULT_AVATAR_URL } from '../lib/constants';
+import { getCountryByCode } from '../lib/regions';
 import { formatINR, MAX_DISPLAY_NAME } from '../lib/validation';
 import {
   AccountInfoModal,
@@ -38,6 +40,8 @@ interface ProfileViewProps {
   ) => Promise<{ ok: boolean; error?: string }>;
   onOpenWallet: () => void;
   onOpenSupport: () => void;
+  onChangeCountry?: () => void;
+  formatAmount?: (amountInr: number) => string;
 }
 
 export function ProfileView({
@@ -53,7 +57,10 @@ export function ProfileView({
   onUpdatePhoto,
   onOpenWallet,
   onOpenSupport,
+  onChangeCountry,
+  formatAmount = formatINR,
 }: ProfileViewProps) {
+  const region = getCountryByCode(account.countryCode);
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(account.displayName);
   const [savingName, setSavingName] = useState(false);
@@ -248,13 +255,13 @@ export function ProfileView({
         <div className="glass-panel rounded-2xl p-3">
           <p className="text-[11px] text-sky-200/70">Balance</p>
           <p className="font-mono tabular-nums text-[13.5px] font-bold text-white mt-0.5 truncate">
-            {formatINR(account.balance)}
+            {formatAmount(account.balance)}
           </p>
         </div>
         <div className="glass-panel rounded-2xl p-3">
           <p className="text-[11px] text-sky-200/70">Earned</p>
           <p className="font-mono tabular-nums text-[13.5px] font-bold text-sky-300 mt-0.5 truncate">
-            {formatINR(account.totalEarned)}
+            {formatAmount(account.totalEarned)}
           </p>
         </div>
         <div className="glass-panel rounded-2xl p-3">
@@ -381,7 +388,32 @@ export function ProfileView({
               </span>
             </button>
 
-            {/* 5. Account Information */}
+            {/* 5. Country & Currency */}
+            {onChangeCountry && (
+              <button
+                type="button"
+                onClick={onChangeCountry}
+                className="w-full min-h-[58px] py-3 flex items-center justify-between gap-3 text-left group cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span className="w-9 h-9 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
+                    <Globe className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors">
+                      Country &amp; Currency
+                    </p>
+                    <p className="text-xs text-sky-200/65 truncate">
+                      {region.flag} {region.name} · {account.currencyCode || region.currencyCode} ·{' '}
+                      {region.adRateMultiplier}x ad rate
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-sky-200/50 group-hover:text-sky-200 shrink-0" />
+              </button>
+            )}
+
+            {/* 6. Account Information */}
             <button
               type="button"
               onClick={() => setAccountInfoOpen(true)}
@@ -506,6 +538,7 @@ export function ProfileView({
         open={accountInfoOpen}
         account={account}
         isSignedIn={isSignedIn}
+        formatAmount={formatAmount}
         onClose={() => setAccountInfoOpen(false)}
         onOpenWallet={onOpenWallet}
       />

@@ -1,7 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   Building2,
   CheckCircle2,
   Edit3,
@@ -26,15 +24,28 @@ import {
   MIN_WITHDRAWAL_INR,
   WITHDRAWAL_FEE_PERCENT,
 } from '../lib/validation';
+import {
+  convertCurrencyToInr,
+  convertInrToCurrency,
+  FALLBACK_RATES_FROM_INR,
+  formatDirectCurrency,
+  formatExchangeRateSummary,
+  formatLocalCurrency,
+  getCurrencySymbol,
+  getMinWithdrawalLocal,
+  getWithdrawalPresetsLocal,
+} from '../lib/regions';
 import { WithdrawalTracker } from './WithdrawalTracker';
 
 interface WalletViewProps {
   account: WalletAccount;
   transactions: WalletTransactionItem[];
   withdrawals: WithdrawalRequestItem[];
-  adminWithdrawals: WithdrawalRequestItem[];
   isSignedIn: boolean;
-  canUseAdminPanel: boolean;
+  countryCode?: string;
+  currencyCode?: string;
+  rates?: Record<string, number>;
+  rateSource?: 'live' | 'fallback';
   onSignIn: () => void;
   onSaveUpi: (upiId: string) => Promise<{ ok: boolean; error?: string }>;
   onSaveBank: (details: {
@@ -47,19 +58,6 @@ interface WalletViewProps {
     method: 'upi' | 'bank',
     amount: number
   ) => Promise<{ ok: boolean; error?: string; withdrawalId?: string }>;
-  onApproveWithdrawal: (
-    withdrawalId: string,
-    note?: string
-  ) => Promise<{ ok: boolean; error?: string }>;
-  onVerifyWithdrawalPayment: (
-    withdrawalId: string,
-    utrNumber: string,
-    note?: string
-  ) => Promise<{ ok: boolean; error?: string }>;
-  onRejectWithdrawal: (
-    withdrawal: WithdrawalRequestItem,
-    note?: string
-  ) => Promise<{ ok: boolean; error?: string }>;
 }
 
 const UPI_SUFFIXES = ['@upi', '@okhdfcbank', '@okicici', '@ybl'];
@@ -68,16 +66,15 @@ export function WalletView({
   account,
   transactions,
   withdrawals,
-  adminWithdrawals,
   isSignedIn,
-  canUseAdminPanel,
+  countryCode = 'IN',
+  currencyCode = 'INR',
+  rates = FALLBACK_RATES_FROM_INR,
+  rateSource = 'live',
   onSignIn,
   onSaveUpi,
   onSaveBank,
   onWithdraw,
-  onApproveWithdrawal,
-  onVerifyWithdrawalPayment,
-  onRejectWithdrawal,
 }: WalletViewProps) {
   const [payoutTab, setPayoutTab] = useState<'upi' | 'bank'>('upi');
 
@@ -135,6 +132,27 @@ export function WalletView({
     account.bankIfsc,
   ]);
 
+  const activeCurrency = (currencyCode || 'INR').toUpperCase();
+  const activeCountry = (countryCode || 'IN').toUpperCase();
+  const currencySymbol = getCurrencySymbol(activeCurrency);
+  const isZeroDecimal = activeCurrency === 'JPY' || activeCurrency === 'IDR';
+
+  const formatAmt = (inr: number) =>
+    activeCurrency === 'INR'
+      ? formatINR(inr)
+      : formatLocalCurrency(inr, activeCurrency, rates, activeCountry);
+
+  const formatLocalDirect = (local: number) =>
+    formatDirectCurrency(local, activeCurrency, activeCountry);
+
+  const minWithdrawalLocal = getMinWithdrawalLocal(
+    MIN_WITHDRAWAL_INR,
+    activeCurrency,
+    rates
+  );
+  const presetsLocal = getWithdrawalPresetsLocal(activeCurrency, rates);
+  const fxRateSummary = formatExchangeRateSummary(activeCurrency, rates);
+
   const parsedAmount = Number(withdrawAmount);
   const breakdown = calculateWithdrawalBreakdown(parsedAmount);
 
@@ -189,16 +207,20 @@ export function WalletView({
   const handleWithdraw = async (e: FormEvent) => {
     e.preventDefault();
     setWithdrawFeedback(null);
-    const amountNum = Number(withdrawAmount);
+    const localAmountNum = Number(withdrawAmount);
+    const inrAmount =
+      activeCurrency === 'INR'
+        ? localAmountNum
+        : convertCurrencyToInr(localAmountNum, activeCurrency, rates);
     setWithdrawing(true);
     try {
-      const res = await onWithdraw(payoutTab, amountNum);
+      const res = await onWithdraw(payoutTab, inrAmount);
       if (res.ok) {
-        const calc = calculateWithdrawalBreakdown(amountNum);
+        const calc = calculateWithdrawalBreakdown(localAmountNum);
         setWithdrawAmount('');
         setWithdrawFeedback({
           type: 'ok',
-          text: `Withdrawal request ${res.withdrawalId ? `(${res.withdrawalId}) ` : ''}submitted for admin approval — Net payable ${formatINR(calc.netPayable)} after 5% fee.`,
+          text: `Withdrawal request ${res.withdrawalId ? `(${res.withdrawalId}) ` : ''}submitted for admin approval — Net payable ${formatLocalDirect(calc.netPayable)} after 5% fee.`,
         });
       } else {
         setWithdrawFeedback({
@@ -232,12 +254,17 @@ export function WalletView({
             Withdrawable Balance
           </p>
           <p className="font-mono tabular-nums text-[28px] font-bold text-white mt-0.5 leading-tight">
-            {formatINR(account.balance)}
+            {formatAmt(account.balance)}
           </p>
           <p className="text-[11.5px] text-sky-200/70 mt-1">
-            Min ₹{MIN_WITHDRAWAL_INR} · {WITHDRAWAL_FEE_PERCENT}% fee · Earned{' '}
-            {formatINR(account.totalEarned)}
+            Min {formatLocalDirect(minWithdrawalLocal)} · {WITHDRAWAL_FEE_PERCENT}% fee · Earned{' '}
+            {formatAmt(account.totalEarned)}
           </p>
+          {fxRateSummary && (
+            <p className="text-[11px] font-mono tabular-nums text-sky-300 mt-1">
+              {fxRateSummary} · {rateSource === 'live' ? 'Live exchange rate' : 'Reference rate'}
+            </p>
+          )}
         </div>
         {!isSignedIn && (
           <button
@@ -260,7 +287,7 @@ export function WalletView({
                 Withdraw Funds
               </h2>
               <p className="text-xs text-sky-200/70 mt-0.5">
-                Min ₹{MIN_WITHDRAWAL_INR} · {WITHDRAWAL_FEE_PERCENT}% withdrawal fee
+                Min {formatLocalDirect(minWithdrawalLocal)} · {WITHDRAWAL_FEE_PERCENT}% withdrawal fee
               </p>
             </div>
 
@@ -575,35 +602,40 @@ export function WalletView({
                 Withdrawal Amount ({payoutTab === 'upi' ? 'UPI' : 'Bank'})
               </label>
               <span className="text-xs text-sky-200/75 font-mono tabular-nums">
-                Min ₹{MIN_WITHDRAWAL_INR}
+                Min {formatLocalDirect(minWithdrawalLocal)}
               </span>
             </div>
 
             <div className="flex items-center gap-2.5">
               <div className="relative flex-1">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-sm text-sky-200/70">
-                  ₹
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 z-10 font-mono text-sm font-bold text-[#1b64e8] pointer-events-none">
+                  {currencySymbol}
                 </span>
                 <input
                   id="withdraw-amount"
                   type="number"
-                  step="0.01"
-                  min={MIN_WITHDRAWAL_INR}
+                  step={isZeroDecimal ? '1' : '0.01'}
+                  min={minWithdrawalLocal}
                   value={withdrawAmount}
                   onChange={(e) => setWithdrawAmount(e.target.value)}
-                  placeholder="100.00"
-                  className="w-full h-12 pl-8 pr-4 rounded-xl bg-white/80 backdrop-blur-md border border-sky-200/90 text-base font-mono tabular-nums text-white placeholder:text-sky-200/35 focus:outline-none focus:border-sky-400"
+                  placeholder={minWithdrawalLocal.toFixed(isZeroDecimal ? 0 : 2)}
+                  className={`w-full h-12 pr-4 rounded-xl bg-white/80 backdrop-blur-md border border-sky-200/90 text-base font-mono tabular-nums text-white placeholder:text-sky-200/35 focus:outline-none focus:border-sky-400 ${
+                    currencySymbol.length > 2 ? 'pl-14' : currencySymbol.length > 1 ? 'pl-11' : 'pl-8'
+                  }`}
                 />
               </div>
               <button
                 type="button"
-                onClick={() =>
-                  setWithdrawAmount(
-                    account.balance >= MIN_WITHDRAWAL_INR
-                      ? account.balance.toFixed(2)
-                      : String(MIN_WITHDRAWAL_INR)
-                  )
-                }
+                onClick={() => {
+                  const localBal = convertInrToCurrency(
+                    account.balance,
+                    activeCurrency,
+                    rates
+                  );
+                  const val =
+                    localBal >= minWithdrawalLocal ? localBal : minWithdrawalLocal;
+                  setWithdrawAmount(val.toFixed(isZeroDecimal ? 0 : 2));
+                }}
                 className="h-12 px-4 rounded-xl glass-surface text-xs font-semibold text-sky-200 hover:text-white cursor-pointer whitespace-nowrap"
               >
                 Max
@@ -611,14 +643,18 @@ export function WalletView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {[100, 200, 500].map((preset) => (
+              {presetsLocal.map((preset) => (
                 <button
-                  key={preset}
+                  key={preset.inrValue}
                   type="button"
-                  onClick={() => setWithdrawAmount(String(preset))}
+                  onClick={() =>
+                    setWithdrawAmount(
+                      preset.localValue.toFixed(isZeroDecimal ? 0 : 2)
+                    )
+                  }
                   className="h-9 px-3.5 rounded-lg bg-sky-500/10 border border-sky-300/15 text-xs font-mono tabular-nums text-sky-100 hover:bg-sky-500/20 cursor-pointer"
                 >
-                  ₹{preset}
+                  {preset.label}
                 </button>
               ))}
             </div>
@@ -628,13 +664,13 @@ export function WalletView({
               <div className="flex items-center justify-between text-xs text-sky-200/80">
                 <span>Gross Amount</span>
                 <span className="font-mono tabular-nums font-medium text-white">
-                  {formatINR(breakdown.grossAmount)}
+                  {formatLocalDirect(breakdown.grossAmount)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs text-sky-200/80">
                 <span>Withdrawal Fee ({WITHDRAWAL_FEE_PERCENT}%)</span>
                 <span className="font-mono tabular-nums font-medium text-sky-200">
-                  -{formatINR(breakdown.feeAmount)}
+                  -{formatLocalDirect(breakdown.feeAmount)}
                 </span>
               </div>
               <div className="pt-2.5 border-t border-sky-200/12 flex items-center justify-between">
@@ -642,7 +678,7 @@ export function WalletView({
                   Net Payable Amount
                 </span>
                 <span className="font-mono tabular-nums text-base font-bold text-sky-300">
-                  {formatINR(breakdown.netPayable)}
+                  {formatLocalDirect(breakdown.netPayable)}
                 </span>
               </div>
             </div>
@@ -676,90 +712,22 @@ export function WalletView({
                 ? 'Submitting request...'
                 : !canWithdraw
                   ? `Save ${payoutTab === 'upi' ? 'UPI ID' : 'Bank Account'} to Withdraw`
-                  : breakdown.grossAmount >= MIN_WITHDRAWAL_INR
-                    ? `Request ${formatINR(breakdown.netPayable)} via ${payoutTab === 'upi' ? 'UPI' : 'Bank'}`
+                  : breakdown.grossAmount >= minWithdrawalLocal
+                    ? `Request ${formatLocalDirect(breakdown.netPayable)} via ${payoutTab === 'upi' ? 'UPI' : 'Bank'}`
                     : `Request ${payoutTab === 'upi' ? 'UPI' : 'Bank'} Withdrawal`}
             </button>
           </form>
         </section>
 
-        {/* Recent Transactions */}
-        <section className="glass-panel rounded-[24px] p-4">
-          <h2 className="font-display text-base font-bold text-white mb-0.5">
-            Recent Activity
-          </h2>
-          <p className="text-xs text-sky-200/70 mb-3">
-            Ad rewards and payout ledger
-          </p>
-
-          {transactions.length === 0 ? (
-            <div className="py-10 text-center">
-              <p className="text-sm font-medium text-sky-100/80">
-                No transactions yet
-              </p>
-              <p className="text-xs text-sky-200/60 mt-1">
-                Watch an ad from Home to earn your first reward.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-sky-200/10">
-              {transactions.slice(0, 10).map((tx) => {
-                const isCredit = tx.type === 'ad_reward';
-                return (
-                  <div
-                    key={tx.id}
-                    className="py-3.5 flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
-                          isCredit
-                            ? 'bg-sky-500/18 text-sky-300'
-                            : 'bg-blue-400/15 text-blue-200'
-                        }`}
-                      >
-                        {isCredit ? (
-                          <ArrowDownLeft className="w-4 h-4" />
-                        ) : (
-                          <ArrowUpRight className="w-4 h-4" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-white truncate">
-                          {tx.title}
-                        </p>
-                        <p className="text-xs text-sky-200/65 truncate">
-                          {tx.destination} ·{' '}
-                          {tx.status === 'completed' ? 'Completed' : 'Processing'}
-                        </p>
-                      </div>
-                    </div>
-                    <p
-                      className={`font-mono tabular-nums text-sm font-semibold shrink-0 ${
-                        isCredit ? 'text-sky-300' : 'text-white'
-                      }`}
-                    >
-                      {isCredit ? '+' : '-'}
-                      {formatINR(tx.amount)}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+        {/* 3D Withdrawal History & Earning History */}
+        <WithdrawalTracker
+          withdrawals={withdrawals}
+          transactions={transactions}
+          currencyCode={activeCurrency}
+          countryCode={activeCountry}
+          rates={rates}
+        />
       </div>
-
-      {/* Withdrawal Request Tracking & Admin Payment Verification */}
-      <WithdrawalTracker
-        withdrawals={withdrawals}
-        adminWithdrawals={adminWithdrawals}
-        isSignedIn={isSignedIn}
-        canUseAdminPanel={canUseAdminPanel}
-        onApprove={onApproveWithdrawal}
-        onVerifyPayment={onVerifyWithdrawalPayment}
-        onReject={onRejectWithdrawal}
-      />
     </div>
   );
 }
