@@ -1,7 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  AD_REWARD_COINS,
+  AD_REWARD_INR,
   calculateWithdrawalBreakdown,
+  coinsToInr,
+  formatCoins,
   formatDisplayTxnId,
   formatHistoryDateGroup,
   formatHistoryTimestamp,
@@ -9,14 +13,33 @@ import {
   generateCardLast4,
   generateReferralCode,
   groupItemsByDate,
+  inrToCoins,
   maskAccountNumber,
   sortLeaderboardEntries,
   validateBankDetails,
+  validatePayPalEmail,
   validateUpiId,
   validateUtrNumber,
 } from './validation';
 
 describe('BlueVault validation and formatting helpers', () => {
+  it('converts between INR and Coins accurately (100 Coins = 1 INR)', () => {
+    assert.equal(inrToCoins(1), 100);
+    assert.equal(inrToCoins(345.5), 34550);
+    assert.equal(coinsToInr(10000), 100);
+    assert.equal(coinsToInr(1250), 12.5);
+    assert.equal(formatCoins(345.5), '34,550 Coins');
+    assert.equal(AD_REWARD_COINS, 10);
+    assert.equal(AD_REWARD_INR, 0.1);
+    assert.equal(formatCoins(AD_REWARD_INR), '10 Coins');
+  });
+
+  it('validates PayPal email addresses cleanly', () => {
+    assert.equal(validatePayPalEmail('payouts@example.com'), null);
+    assert.ok(validatePayPalEmail(''));
+    assert.ok(validatePayPalEmail('not-an-email'));
+  });
+
   it('calculates 5% withdrawal fee breakdown accurately', () => {
     const breakdown = calculateWithdrawalBreakdown(200);
     assert.equal(breakdown.grossAmount, 200);
@@ -93,6 +116,7 @@ describe('BlueVault validation and formatting helpers', () => {
 
     assert.equal(formatDisplayTxnId('bank', 'BANK2480382'), 'BANK2480382');
     assert.equal(formatDisplayTxnId('upi', 'WD-1042', 'UPI558787'), 'UPI558787');
+    assert.match(formatDisplayTxnId('paypal', 'WD-2048'), /^PAYPAL/);
 
     const grouped = groupItemsByDate(
       [

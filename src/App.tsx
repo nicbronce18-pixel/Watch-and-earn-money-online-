@@ -10,7 +10,6 @@ import {
 import { AdminPanel } from './components/AdminPanel';
 import { CountrySelectionScreen } from './components/CountrySelectionScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { InterstitialAdOverlay } from './components/InterstitialAdOverlay';
 import { LeaderboardView } from './components/LeaderboardView';
 import { LoginPage } from './components/LoginPage';
 import { MasterCardGlass } from './components/MasterCardGlass';
@@ -26,10 +25,9 @@ import { WatchAdsModal } from './components/WatchAdsModal';
 import { useBlueVault } from './hooks/useBlueVault';
 import { useExchangeRates } from './hooks/useExchangeRates';
 import {
-  ADMOB_CONFIG,
   shouldShowInterstitial,
-  tryShowNativeInterstitialAd,
-} from './lib/admob';
+  tryShowUnityInterstitialAd,
+} from './lib/unityAds';
 import { isAdminRoute } from './lib/adminStats';
 import { DEFAULT_AVATAR_URL, SPONSORED_ADS } from './lib/constants';
 import {
@@ -37,6 +35,7 @@ import {
   getCountryByCode,
   type CountryRegion,
 } from './lib/regions';
+import { formatCoins } from './lib/validation';
 
 type TabKey = 'home' | 'wallet' | 'leaderboard' | 'profile';
 
@@ -66,11 +65,6 @@ function BlueVaultApp() {
   const [rewardedAdIndex, setRewardedAdIndex] = useState(0);
   const [completedRewardedCount, setCompletedRewardedCount] = useState(0);
   const [lastInterstitialAtMs, setLastInterstitialAtMs] = useState(0);
-  const [interstitialOpen, setInterstitialOpen] = useState(false);
-  const [interstitialIndex, setInterstitialIndex] = useState(0);
-  const [pendingAdAction, setPendingAdAction] = useState<'home' | 'next' | null>(
-    null
-  );
   const [supportOpen, setSupportOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [editingCountry, setEditingCountry] = useState(false);
@@ -112,6 +106,7 @@ function BlueVaultApp() {
     saveCountryAndCurrency,
     creditAdReward,
     saveUpiId,
+    savePayPalEmail,
     saveBankAccount,
     withdrawFunds,
     updateDisplayName,
@@ -162,8 +157,8 @@ function BlueVaultApp() {
   }, [account.balance, activeCurrencyCode, activeCountryCode]);
 
   const notifications = useMemo(
-    () => buildNotifications(transactions, withdrawals, formatAmount),
-    [transactions, withdrawals, formatAmount]
+    () => buildNotifications(transactions, withdrawals, formatCoins),
+    [transactions, withdrawals]
   );
 
   const unreadCount = useMemo(
@@ -264,28 +259,11 @@ function BlueVaultApp() {
       }
 
       setLastInterstitialAtMs(now);
-      const handledNatively = await tryShowNativeInterstitialAd(
-        ADMOB_CONFIG.interstitialAdUnitId
-      );
-      if (handledNatively) {
-        executeAdTransition(action);
-        return;
-      }
-
-      setWatchAdsOpen(false);
-      setPendingAdAction(action);
-      setInterstitialIndex((prev) => prev + 1);
-      setInterstitialOpen(true);
+      await tryShowUnityInterstitialAd();
+      executeAdTransition(action);
     },
     [completedRewardedCount, lastInterstitialAtMs, executeAdTransition]
   );
-
-  const handleInterstitialClose = useCallback(() => {
-    setInterstitialOpen(false);
-    const action = pendingAdAction ?? 'home';
-    setPendingAdAction(null);
-    executeAdTransition(action);
-  }, [pendingAdAction, executeAdTransition]);
 
   const isAuthenticated = isSignedIn || localLoggedIn;
 
@@ -412,7 +390,9 @@ function BlueVaultApp() {
               {/* Mastercard-style Blue Glass Card */}
               <MasterCardGlass
                 balance={account.balance}
-                formattedBalance={cardFormattedBalance}
+                balanceLabel="Available Coins"
+                formattedBalance={formatCoins(account.balance)}
+                secondaryText={`100 Coins = ₹1 · ≈ ${cardFormattedBalance}`}
                 holderName={account.displayName}
                 cardLast4={account.cardLast4}
               />
@@ -454,6 +434,7 @@ function BlueVaultApp() {
             rateSource={rateSource}
             onSignIn={signInWithGoogle}
             onSaveUpi={saveUpiId}
+            onSavePayPal={savePayPalEmail}
             onSaveBank={saveBankAccount}
             onWithdraw={withdrawFunds}
           />
@@ -470,7 +451,7 @@ function BlueVaultApp() {
             }}
             loading={leaderboardLoading}
             onRefresh={refreshLeaderboard}
-            formatAmount={formatAmount}
+            formatAmount={formatCoins}
           />
         )}
 
@@ -489,7 +470,7 @@ function BlueVaultApp() {
             onOpenWallet={() => setActiveTab('wallet')}
             onOpenSupport={() => setSupportOpen(true)}
             onChangeCountry={() => setEditingCountry(true)}
-            formatAmount={formatAmount}
+            formatAmount={formatCoins}
           />
         )}
       </main>
@@ -550,12 +531,6 @@ function BlueVaultApp() {
         onClaimReward={creditAdReward}
         onRewardClaimed={handleRewardClaimed}
         onFinishTransition={handleAdFinishTransition}
-      />
-
-      <InterstitialAdOverlay
-        open={interstitialOpen}
-        creativeIndex={interstitialIndex}
-        onClose={handleInterstitialClose}
       />
 
       <NotificationsSheet

@@ -35,7 +35,7 @@ export function buildNotifications(
         id: `wd-paid-${w.id}-${w.updatedAtMs}`,
         kind: 'withdrawal_paid',
         title: `Payout Verified · ${formatAmount(w.netPayable)}`,
-        body: `${w.method === 'upi' ? 'UPI' : 'Bank'} transfer to ${w.destination}${w.utrNumber ? ` · UTR ${w.utrNumber}` : ''}`,
+        body: `${w.method === 'upi' ? 'UPI' : w.method === 'paypal' ? 'PayPal' : 'Bank'} transfer to ${w.destination}${w.utrNumber ? ` · UTR ${w.utrNumber}` : ''}`,
         createdAtMs: w.updatedAtMs,
       });
     } else if (w.status === 'approved') {

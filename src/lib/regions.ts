@@ -340,10 +340,10 @@ export function calculateRegionalAdRewardInr(
   baseRewardInr: number,
   countryCode?: string | null
 ): number {
-  const safeBase = Number.isFinite(baseRewardInr) && baseRewardInr > 0 ? baseRewardInr : 10;
+  const safeBase = Number.isFinite(baseRewardInr) && baseRewardInr > 0 ? baseRewardInr : 0.1;
   const region = getCountryByCode(countryCode);
   const raw = safeBase * region.adRateMultiplier;
-  const clamped = Math.min(Math.max(raw, 1), MAX_AD_REWARD_INR);
+  const clamped = Math.min(Math.max(raw, 0.01), MAX_AD_REWARD_INR);
   return Number(clamped.toFixed(2));
 }
 

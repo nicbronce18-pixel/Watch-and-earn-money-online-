@@ -47,6 +47,10 @@ service cloud.firestore {
       return val is string && val.size() <= 100 && val.matches('^$|^[a-zA-Z0-9._\\-]{2,64}@[a-zA-Z]{2,32}$');
     }
 
+    function isValidPayPalEmail(val) {
+      return val is string && val.size() <= 120 && val.matches('^$|^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$');
+    }
+
     function isValidBankAccount(val) {
       return val is string && val.size() <= 24 && val.matches('^$|^[0-9]{9,18}$');
     }
@@ -100,6 +104,7 @@ service cloud.firestore {
         'cardLast4',
         'referralCode',
         'upiId',
+        'paypalEmail',
         'bankHolderName',
         'bankAccountNumber',
         'bankIfsc',
@@ -137,6 +142,7 @@ service cloud.firestore {
       && data.referralCode.size() <= 16
       && data.referralCode.matches('^[A-Z0-9]+$')
       && isValidUpi(data.upiId)
+      && (!('paypalEmail' in data) || isValidPayPalEmail(data.paypalEmail))
       && data.bankHolderName is string
       && data.bankHolderName.size() <= 80
       && isValidBankAccount(data.bankAccountNumber)
@@ -174,7 +180,7 @@ service cloud.firestore {
       && data.uid == request.auth.uid
       && data.uid == userId
       && data.type is string
-      && data.type in ['ad_reward', 'withdrawal_upi', 'withdrawal_bank']
+      && data.type in ['ad_reward', 'withdrawal_upi', 'withdrawal_bank', 'withdrawal_paypal']
       && data.amount is number
       && data.amount > 0
       && data.amount <= 500000
@@ -304,7 +310,7 @@ service cloud.firestore {
       && data.userName.size() >= 1
       && data.userName.size() <= 80
       && data.method is string
-      && data.method in ['upi', 'bank']
+      && data.method in ['upi', 'bank', 'paypal']
       && data.destination is string
       && data.destination.size() >= 1
       && data.destination.size() <= 160
@@ -387,6 +393,9 @@ service cloud.firestore {
               ||
               // Action 6: Save or update Country & Currency selection
               incoming().diff(existing()).affectedKeys().hasOnly(['countryCode', 'currencyCode', 'updatedAt'])
+              ||
+              // Action 7: Save or update PayPal payout email
+              incoming().diff(existing()).affectedKeys().hasOnly(['paypalEmail', 'updatedAt'])
             )
           )
           ||

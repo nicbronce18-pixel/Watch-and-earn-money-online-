@@ -61,6 +61,13 @@
           "pattern": "^$|^[a-zA-Z0-9._\\-]{2,64}@[a-zA-Z]{2,32}$",
           "description": "Saved UPI ID for instant wallet withdrawals (PII)."
         },
+        "paypalEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "pattern": "^$|^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$",
+          "description": "Saved PayPal email address for global withdrawals (PII)."
+        },
         "bankHolderName": {
           "type": "string",
           "maxLength": 80,
@@ -138,7 +145,7 @@
         },
         "type": {
           "type": "string",
-          "enum": ["ad_reward", "withdrawal_upi", "withdrawal_bank"]
+          "enum": ["ad_reward", "withdrawal_upi", "withdrawal_bank", "withdrawal_paypal"]
         },
         "amount": {
           "type": "number"
@@ -265,7 +272,7 @@
         },
         "method": {
           "type": "string",
-          "enum": ["upi", "bank"]
+          "enum": ["upi", "bank", "paypal"]
         },
         "destination": {
           "type": "string",

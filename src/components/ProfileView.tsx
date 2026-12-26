@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import type { WalletAccount } from '../hooks/useBlueVault';
 import { DEFAULT_AVATAR_URL } from '../lib/constants';
-import { getCountryByCode } from '../lib/regions';
 import { formatINR, MAX_DISPLAY_NAME } from '../lib/validation';
 import {
   AccountInfoModal,
@@ -60,7 +59,6 @@ export function ProfileView({
   onChangeCountry,
   formatAmount = formatINR,
 }: ProfileViewProps) {
-  const region = getCountryByCode(account.countryCode);
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(account.displayName);
   const [savingName, setSavingName] = useState(false);
@@ -253,14 +251,14 @@ export function ProfileView({
       {/* Compact Stats Strip */}
       <section className="grid grid-cols-3 gap-2.5">
         <div className="glass-panel rounded-2xl p-3">
-          <p className="text-[11px] text-sky-200/70">Balance</p>
-          <p className="font-mono tabular-nums text-[13.5px] font-bold text-white mt-0.5 truncate">
+          <p className="text-[11px] text-sky-200/70">Coins</p>
+          <p className="font-mono tabular-nums text-[12.5px] font-bold text-white mt-0.5 truncate">
             {formatAmount(account.balance)}
           </p>
         </div>
         <div className="glass-panel rounded-2xl p-3">
           <p className="text-[11px] text-sky-200/70">Earned</p>
-          <p className="font-mono tabular-nums text-[13.5px] font-bold text-sky-300 mt-0.5 truncate">
+          <p className="font-mono tabular-nums text-[12.5px] font-bold text-sky-300 mt-0.5 truncate">
             {formatAmount(account.totalEarned)}
           </p>
         </div>
@@ -287,20 +285,15 @@ export function ProfileView({
                 setEditingName((prev) => !prev);
                 setNameFeedback(null);
               }}
-              className="w-full min-h-[58px] py-3 flex items-center justify-between gap-3 text-left group cursor-pointer"
+              className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left group cursor-pointer"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <span className="w-9 h-9 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
                   <Pencil className="w-4 h-4" />
                 </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors">
-                    Edit Profile Name
-                  </p>
-                  <p className="text-xs text-sky-200/65 truncate">
-                    {account.displayName}
-                  </p>
-                </div>
+                <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors truncate">
+                  Edit Profile Name
+                </p>
               </div>
               <ChevronRight className="w-4 h-4 text-sky-200/50 group-hover:text-sky-200 shrink-0" />
             </button>
@@ -309,20 +302,15 @@ export function ProfileView({
             <button
               type="button"
               onClick={() => setPhotoModalOpen(true)}
-              className="w-full min-h-[58px] py-3 flex items-center justify-between gap-3 text-left group cursor-pointer"
+              className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left group cursor-pointer"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <span className="w-9 h-9 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
                   <Camera className="w-4 h-4" />
                 </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors">
-                    Change Profile Photo
-                  </p>
-                  <p className="text-xs text-sky-200/65 truncate">
-                    Upload photo or pick a studio avatar
-                  </p>
-                </div>
+                <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors truncate">
+                  Change Profile Photo
+                </p>
               </div>
               <ChevronRight className="w-4 h-4 text-sky-200/50 group-hover:text-sky-200 shrink-0" />
             </button>
@@ -332,22 +320,15 @@ export function ProfileView({
               type="button"
               disabled={authBusy}
               onClick={isSignedIn ? () => setAccountInfoOpen(true) : onSignIn}
-              className="w-full min-h-[58px] py-3 flex items-center justify-between gap-3 text-left group cursor-pointer disabled:opacity-60"
+              className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left group cursor-pointer disabled:opacity-60"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <span className="w-9 h-9 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
                   <LogIn className="w-4 h-4" />
                 </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors">
-                    Google Account Login
-                  </p>
-                  <p className="text-xs text-sky-200/65 truncate">
-                    {isSignedIn
-                      ? `Signed in as ${account.email}`
-                      : 'Sign in to sync balance & payouts'}
-                  </p>
-                </div>
+                <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors truncate">
+                  Google Account Login
+                </p>
               </div>
               <span className="text-xs font-semibold text-sky-300 whitespace-nowrap shrink-0">
                 {isSignedIn ? 'Connected' : authBusy ? 'Loading...' : 'Sign In'}
@@ -358,20 +339,15 @@ export function ProfileView({
             <button
               type="button"
               onClick={handleCopyUid}
-              className="w-full min-h-[58px] py-3 flex items-center justify-between gap-3 text-left group cursor-pointer"
+              className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left group cursor-pointer"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <span className="w-9 h-9 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
                   <KeyRound className="w-4 h-4" />
                 </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors">
-                    User ID
-                  </p>
-                  <p className="font-mono text-xs text-sky-200/65 truncate">
-                    {account.uid}
-                  </p>
-                </div>
+                <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors truncate">
+                  User ID
+                </p>
               </div>
               <span className="text-xs font-semibold text-sky-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0">
                 {copiedUid ? (
@@ -393,21 +369,15 @@ export function ProfileView({
               <button
                 type="button"
                 onClick={onChangeCountry}
-                className="w-full min-h-[58px] py-3 flex items-center justify-between gap-3 text-left group cursor-pointer"
+                className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left group cursor-pointer"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <span className="w-9 h-9 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
                     <Globe className="w-4 h-4" />
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors">
-                      Country &amp; Currency
-                    </p>
-                    <p className="text-xs text-sky-200/65 truncate">
-                      {region.flag} {region.name} · {account.currencyCode || region.currencyCode} ·{' '}
-                      {region.adRateMultiplier}x ad rate
-                    </p>
-                  </div>
+                  <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors truncate">
+                    Country &amp; Currency
+                  </p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-sky-200/50 group-hover:text-sky-200 shrink-0" />
               </button>
@@ -417,20 +387,15 @@ export function ProfileView({
             <button
               type="button"
               onClick={() => setAccountInfoOpen(true)}
-              className="w-full min-h-[58px] py-3 flex items-center justify-between gap-3 text-left group cursor-pointer"
+              className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left group cursor-pointer"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <span className="w-9 h-9 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
                   <Info className="w-4 h-4" />
                 </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors">
-                    Account Information
-                  </p>
-                  <p className="text-xs text-sky-200/65 truncate">
-                    Card ·••• {account.cardLast4} · UPI, Bank & referral code
-                  </p>
-                </div>
+                <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors truncate">
+                  Account Information
+                </p>
               </div>
               <ChevronRight className="w-4 h-4 text-sky-200/50 group-hover:text-sky-200 shrink-0" />
             </button>
@@ -444,68 +409,53 @@ export function ProfileView({
               Legal & Support
             </p>
             <div className="divide-y divide-sky-200/10">
-              {/* 6. Privacy Policy */}
+              {/* 7. Privacy Policy */}
               <button
                 type="button"
                 onClick={() => setLegalDoc('privacy')}
-                className="w-full min-h-[58px] py-3 flex items-center justify-between gap-3 text-left group cursor-pointer"
+                className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left group cursor-pointer"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <span className="w-9 h-9 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-4 h-4" />
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors">
-                      Privacy Policy
-                    </p>
-                    <p className="text-xs text-sky-200/65 truncate">
-                      How your account and payout data is protected
-                    </p>
-                  </div>
+                  <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors truncate">
+                    Privacy Policy
+                  </p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-sky-200/50 group-hover:text-sky-200 shrink-0" />
               </button>
 
-              {/* 7. Terms and Conditions */}
+              {/* 8. Terms and Conditions */}
               <button
                 type="button"
                 onClick={() => setLegalDoc('terms')}
-                className="w-full min-h-[58px] py-3 flex items-center justify-between gap-3 text-left group cursor-pointer"
+                className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left group cursor-pointer"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <span className="w-9 h-9 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
                     <FileText className="w-4 h-4" />
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors">
-                      Terms and Conditions
-                    </p>
-                    <p className="text-xs text-sky-200/65 truncate">
-                      Reward rules, withdrawal minimums & usage terms
-                    </p>
-                  </div>
+                  <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors truncate">
+                    Terms and Conditions
+                  </p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-sky-200/50 group-hover:text-sky-200 shrink-0" />
               </button>
 
-              {/* 8. Help and Support */}
+              {/* 9. Help and Support */}
               <button
                 type="button"
                 onClick={onOpenSupport}
-                className="w-full min-h-[58px] py-3 flex items-center justify-between gap-3 text-left group cursor-pointer"
+                className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left group cursor-pointer"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <span className="w-9 h-9 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
                     <Headphones className="w-4 h-4" />
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors">
-                      Help and Support
-                    </p>
-                    <p className="text-xs text-sky-200/65 truncate">
-                      24x7 Customer Care · FAQs & support tickets
-                    </p>
-                  </div>
+                  <p className="text-sm font-medium text-white group-hover:text-sky-200 transition-colors truncate">
+                    Help and Support
+                  </p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-sky-200/50 group-hover:text-sky-200 shrink-0" />
               </button>

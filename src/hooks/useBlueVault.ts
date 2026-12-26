@@ -50,11 +50,15 @@ import {
   MIN_WITHDRAWAL_INR,
   sortLeaderboardEntries,
   validateBankDetails,
+  validatePayPalEmail,
   validateUpiId,
   validateUtrNumber,
+  MAX_PAYPAL_EMAIL,
+  AD_REWARD_INR,
+  MIN_WITHDRAWAL_COINS,
+  formatCoins,
 } from '../lib/validation';
 import {
-  calculateRegionalAdRewardInr,
   getCountryByCode,
   isSupportedCountryCode,
   isSupportedCurrencyCode,
@@ -71,6 +75,7 @@ export interface WalletAccount {
   cardLast4: string;
   referralCode: string;
   upiId: string;
+  paypalEmail: string;
   bankHolderName: string;
   bankAccountNumber: string;
   bankIfsc: string;
@@ -81,7 +86,7 @@ export interface WalletAccount {
 
 export interface WalletTransactionItem {
   id: string;
-  type: 'ad_reward' | 'withdrawal_upi' | 'withdrawal_bank';
+  type: 'ad_reward' | 'withdrawal_upi' | 'withdrawal_bank' | 'withdrawal_paypal';
   amount: number;
   title: string;
   destination: string;
@@ -107,7 +112,7 @@ export interface WithdrawalRequestItem {
   id: string;
   uid: string;
   userName: string;
-  method: 'upi' | 'bank';
+  method: 'upi' | 'bank' | 'paypal';
   destination: string;
   grossAmount: number;
   feePercent: number;
@@ -121,7 +126,7 @@ export interface WithdrawalRequestItem {
   updatedAtMs: number;
 }
 
-const GUEST_STORAGE_KEY = 'bluevault_guest_state_v3';
+const GUEST_STORAGE_KEY = 'bluevault_guest_state_v4';
 
 interface GuestState {
   account: WalletAccount;
@@ -139,6 +144,10 @@ function getInitialGuestState(): GuestState {
         return {
           account: {
             ...parsed.account,
+            paypalEmail:
+              typeof parsed.account.paypalEmail === 'string'
+                ? parsed.account.paypalEmail
+                : '',
             countryCode:
               typeof parsed.account.countryCode === 'string'
                 ? parsed.account.countryCode
@@ -157,20 +166,19 @@ function getInitialGuestState(): GuestState {
   } catch {
     // ignore storage read errors
   }
-  const now = Date.now();
-  const dayMs = 1000 * 60 * 60 * 24;
   return {
     account: {
       uid: 'guest-preview',
       displayName: 'Arjun Mehta',
       email: '',
       photoURL: DEFAULT_AVATAR_URL,
-      balance: 345.5,
-      totalEarned: 895.5,
-      adsWatched: 58,
+      balance: 0,
+      totalEarned: 0,
+      adsWatched: 0,
       cardLast4: '4829',
       referralCode: 'BV4829IN',
-      upiId: 'arjun@okhdfcbank',
+      upiId: '',
+      paypalEmail: '',
       bankHolderName: '',
       bankAccountNumber: '',
       bankIfsc: '',
@@ -178,106 +186,9 @@ function getInitialGuestState(): GuestState {
       countryCode: '',
       currencyCode: '',
     },
-    transactions: [
-      {
-        id: 'EARN2480912',
-        type: 'ad_reward',
-        amount: 15.0,
-        title: 'VeloCity Mobility Ad',
-        destination: 'BlueVault Card',
-        status: 'completed',
-        createdAtMs: now - 1000 * 60 * 35,
-      },
-      {
-        id: 'EARN2480604',
-        type: 'ad_reward',
-        amount: 18.0,
-        title: 'Aurelia Retreats Ad',
-        destination: 'BlueVault Card',
-        status: 'completed',
-        createdAtMs: now - dayMs - 1000 * 60 * 110,
-      },
-      {
-        id: 'EARN2480219',
-        type: 'ad_reward',
-        amount: 12.5,
-        title: 'Nordic Acoustic Ad',
-        destination: 'BlueVault Card',
-        status: 'completed',
-        createdAtMs: now - dayMs * 3,
-      },
-    ],
+    transactions: [],
     tickets: [],
-    withdrawals: [
-      {
-        id: 'BANK2480382',
-        uid: 'guest-preview',
-        userName: 'Arjun Mehta',
-        method: 'bank',
-        destination: 'HDFC Bank · •••• 4829',
-        grossAmount: 150,
-        feePercent: 5,
-        feeAmount: 7.5,
-        netPayable: 142.5,
-        status: 'paid',
-        utrNumber: 'BANK2480382',
-        adminNote: 'IMPS bank transfer verified',
-        verifiedBy: ADMIN_EMAIL,
-        createdAtMs: now - dayMs - 1000 * 60 * 42,
-        updatedAtMs: now - dayMs - 1000 * 60 * 20,
-      },
-      {
-        id: 'BANK778324',
-        uid: 'guest-preview',
-        userName: 'Arjun Mehta',
-        method: 'bank',
-        destination: 'HDFC Bank · •••• 4829',
-        grossAmount: 170,
-        feePercent: 5,
-        feeAmount: 8.5,
-        netPayable: 161.5,
-        status: 'paid',
-        utrNumber: 'BANK778324',
-        adminNote: 'IMPS bank transfer verified',
-        verifiedBy: ADMIN_EMAIL,
-        createdAtMs: now - dayMs * 14,
-        updatedAtMs: now - dayMs * 14,
-      },
-      {
-        id: 'UPI558787',
-        uid: 'guest-preview',
-        userName: 'Arjun Mehta',
-        method: 'upi',
-        destination: 'arjun@okhdfcbank',
-        grossAmount: 150,
-        feePercent: 5,
-        feeAmount: 7.5,
-        netPayable: 142.5,
-        status: 'paid',
-        utrNumber: 'UPI558787',
-        adminNote: 'Instant UPI payout verified',
-        verifiedBy: ADMIN_EMAIL,
-        createdAtMs: now - dayMs * 28,
-        updatedAtMs: now - dayMs * 28,
-      },
-      {
-        id: 'UPI466945',
-        uid: 'guest-preview',
-        userName: 'Arjun Mehta',
-        method: 'upi',
-        destination: 'arjun@okhdfcbank',
-        grossAmount: 300,
-        feePercent: 5,
-        feeAmount: 15,
-        netPayable: 285,
-        status: 'paid',
-        utrNumber: 'UPI466945',
-        adminNote: 'Instant UPI payout verified',
-        verifiedBy: ADMIN_EMAIL,
-        createdAtMs: now - dayMs * 39,
-        updatedAtMs: now - dayMs * 39,
-      },
-    ],
+    withdrawals: [],
   };
 }
 
@@ -297,7 +208,12 @@ function parseWithdrawalDoc(
     id,
     uid: String(d.uid || ''),
     userName: String(d.userName || 'Member'),
-    method: d.method === 'bank' ? 'bank' : 'upi',
+    method:
+      d.method === 'bank'
+        ? 'bank'
+        : d.method === 'paypal'
+          ? 'paypal'
+          : 'upi',
     destination: String(d.destination || ''),
     grossAmount: Number(d.grossAmount || 0),
     feePercent: Number(d.feePercent || 5),
@@ -396,6 +312,7 @@ export function useBlueVault() {
             cardLast4,
             referralCode,
             upiId: '',
+            paypalEmail: '',
             bankHolderName: '',
             bankAccountNumber: '',
             bankIfsc: '',
@@ -459,6 +376,7 @@ export function useBlueVault() {
             cardLast4: String(d.cardLast4 || generateCardLast4(uid)),
             referralCode: String(d.referralCode || generateReferralCode(uid)),
             upiId: String(d.upiId || ''),
+            paypalEmail: typeof d.paypalEmail === 'string' ? d.paypalEmail : '',
             bankHolderName: String(d.bankHolderName || ''),
             bankAccountNumber: String(d.bankAccountNumber || ''),
             bankIfsc: String(d.bankIfsc || ''),
@@ -788,10 +706,7 @@ export function useBlueVault() {
 
   const creditAdReward = useCallback(
     async (ad: SponsoredAd): Promise<number> => {
-      const activeCountryCode =
-        (uid && cloudAccount ? cloudAccount.countryCode : guestState.account.countryCode) ||
-        'IN';
-      const reward = calculateRegionalAdRewardInr(ad.rewardInr, activeCountryCode);
+      const reward = AD_REWARD_INR;
 
       if (!uid || !cloudAccount) {
         saveGuestState((prev) => ({
@@ -895,6 +810,34 @@ export function useBlueVault() {
     [uid, cloudAccount, saveGuestState]
   );
 
+  const savePayPalEmail = useCallback(
+    async (rawEmail: string): Promise<{ ok: boolean; error?: string }> => {
+      const validationErr = validatePayPalEmail(rawEmail);
+      if (validationErr) return { ok: false, error: validationErr };
+      const cleaned = rawEmail.trim().slice(0, MAX_PAYPAL_EMAIL);
+
+      if (!uid || !cloudAccount) {
+        saveGuestState((prev) => ({
+          ...prev,
+          account: { ...prev.account, paypalEmail: cleaned },
+        }));
+        return { ok: true };
+      }
+
+      const path = `users/${uid}`;
+      try {
+        await updateDoc(doc(db, 'users', uid), {
+          paypalEmail: cleaned,
+          updatedAt: serverTimestamp(),
+        });
+        return { ok: true };
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      }
+    },
+    [uid, cloudAccount, saveGuestState]
+  );
+
   const saveBankAccount = useCallback(
     async (details: {
       holderName: string;
@@ -936,20 +879,23 @@ export function useBlueVault() {
 
   const withdrawFunds = useCallback(
     async (
-      method: 'upi' | 'bank',
+      method: 'upi' | 'bank' | 'paypal',
       amount: number
     ): Promise<{ ok: boolean; error?: string; withdrawalId?: string }> => {
       if (Number.isNaN(amount) || amount < MIN_WITHDRAWAL_INR) {
         return {
           ok: false,
-          error: `Minimum withdrawal amount is ₹${MIN_WITHDRAWAL_INR}.`,
+          error: `Minimum withdrawal is ${MIN_WITHDRAWAL_COINS.toLocaleString('en-US')} Coins (₹${MIN_WITHDRAWAL_INR}).`,
         };
       }
       if (amount > account.balance) {
-        return { ok: false, error: 'Insufficient card balance for this withdrawal.' };
+        return { ok: false, error: 'Insufficient coins balance for this withdrawal.' };
       }
       if (method === 'upi' && !account.upiId) {
         return { ok: false, error: 'Please save your UPI ID first.' };
+      }
+      if (method === 'paypal' && !account.paypalEmail) {
+        return { ok: false, error: 'Please save your PayPal email first.' };
       }
       if (
         method === 'bank' &&
@@ -962,13 +908,21 @@ export function useBlueVault() {
       const destination =
         method === 'upi'
           ? account.upiId
-          : `${account.bankName} · ${maskAccountNumber(account.bankAccountNumber)} (${account.bankIfsc})`;
+          : method === 'paypal'
+            ? account.paypalEmail
+            : `${account.bankName} · ${maskAccountNumber(account.bankAccountNumber)} (${account.bankIfsc})`;
       const txType: WalletTransactionItem['type'] =
-        method === 'upi' ? 'withdrawal_upi' : 'withdrawal_bank';
+        method === 'upi'
+          ? 'withdrawal_upi'
+          : method === 'paypal'
+            ? 'withdrawal_paypal'
+            : 'withdrawal_bank';
       const txTitle =
         method === 'upi'
-          ? `UPI Payout (Net ₹${breakdown.netPayable.toFixed(2)})`
-          : `Bank Payout (Net ₹${breakdown.netPayable.toFixed(2)})`;
+          ? `UPI Payout (${formatCoins(breakdown.grossAmount)})`
+          : method === 'paypal'
+            ? `PayPal Payout (${formatCoins(breakdown.grossAmount)})`
+            : `Bank Payout (${formatCoins(breakdown.grossAmount)})`;
 
       if (!uid || !cloudAccount) {
         const now = Date.now();
@@ -1414,6 +1368,7 @@ export function useBlueVault() {
     saveCountryAndCurrency,
     creditAdReward,
     saveUpiId,
+    savePayPalEmail,
     saveBankAccount,
     withdrawFunds,
     approveWithdrawal,

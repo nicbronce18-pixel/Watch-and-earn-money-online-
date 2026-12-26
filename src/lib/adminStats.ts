@@ -45,6 +45,7 @@ export interface AdminMetrics {
   totalFeesCollected: number;
   upiCount: number;
   bankCount: number;
+  paypalCount: number;
   totalUsers: number;
   totalUserBalances: number;
   totalAdsWatched: number;
@@ -64,9 +65,11 @@ export function computeAdminMetrics(
   let totalFeesCollected = 0;
   let upiCount = 0;
   let bankCount = 0;
+  let paypalCount = 0;
 
   for (const w of withdrawals) {
     if (w.method === 'upi') upiCount += 1;
+    else if (w.method === 'paypal') paypalCount += 1;
     else bankCount += 1;
 
     if (w.status === 'pending_approval') {
@@ -102,6 +105,7 @@ export function computeAdminMetrics(
     totalFeesCollected: Number(totalFeesCollected.toFixed(2)),
     upiCount,
     bankCount,
+    paypalCount,
     totalUsers: users.length,
     totalUserBalances: Number(totalUserBalances.toFixed(2)),
     totalAdsWatched,

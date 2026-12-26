@@ -59,6 +59,23 @@ const MOCK_WITHDRAWALS = [
     createdAtMs: 3000,
     updatedAtMs: 3000,
   },
+  {
+    id: 'WD-4',
+    uid: 'u4',
+    userName: 'Priya Nair',
+    method: 'paypal' as const,
+    destination: 'priya@example.com',
+    grossAmount: 150,
+    feePercent: 5,
+    feeAmount: 7.5,
+    netPayable: 142.5,
+    status: 'pending_approval' as const,
+    utrNumber: '',
+    adminNote: '',
+    verifiedBy: '',
+    createdAtMs: 4000,
+    updatedAtMs: 4000,
+  },
 ];
 
 const MOCK_USERS = [
@@ -73,6 +90,7 @@ const MOCK_USERS = [
     cardLast4: '1234',
     referralCode: 'BV1234IN',
     upiId: 'aarav@okhdfcbank',
+    paypalEmail: '',
     bankHolderName: '',
     bankAccountNumber: '',
     bankIfsc: '',
@@ -94,8 +112,8 @@ test('isAdminRoute detects /admin, /admin.html, ?admin=1, and #/admin accurately
 
 test('computeAdminMetrics calculates pending, approved, paid, fees, and user totals accurately', () => {
   const m = computeAdminMetrics(MOCK_WITHDRAWALS, MOCK_USERS);
-  assert.equal(m.pendingCount, 1);
-  assert.equal(m.pendingNetTotal, 190);
+  assert.equal(m.pendingCount, 2);
+  assert.equal(m.pendingNetTotal, 332.5);
   assert.equal(m.approvedCount, 1);
   assert.equal(m.approvedNetTotal, 475);
   assert.equal(m.paidCount, 1);
@@ -103,14 +121,16 @@ test('computeAdminMetrics calculates pending, approved, paid, fees, and user tot
   assert.equal(m.totalFeesCollected, 15);
   assert.equal(m.upiCount, 2);
   assert.equal(m.bankCount, 1);
+  assert.equal(m.paypalCount, 1);
   assert.equal(m.totalUsers, 1);
   assert.equal(m.totalUserBalances, 150);
   assert.equal(m.totalAdsWatched, 52);
 });
 
 test('filterAdminWithdrawals filters by status and search query', () => {
-  assert.equal(filterAdminWithdrawals(MOCK_WITHDRAWALS, 'pending_approval', '').length, 1);
+  assert.equal(filterAdminWithdrawals(MOCK_WITHDRAWALS, 'pending_approval', '').length, 2);
   assert.equal(filterAdminWithdrawals(MOCK_WITHDRAWALS, 'all', 'UPI99228811').length, 1);
+  assert.equal(filterAdminWithdrawals(MOCK_WITHDRAWALS, 'all', 'priya@example.com').length, 1);
   assert.equal(filterAdminWithdrawals(MOCK_WITHDRAWALS, 'all', 'ananya').length, 1);
   assert.equal(filterAdminWithdrawals(MOCK_WITHDRAWALS, 'rejected', '').length, 0);
 });

@@ -29,7 +29,9 @@ import {
   isAdminDemoPreview,
 } from '../lib/adminStats';
 import { ADMIN_EMAIL } from '../lib/constants';
+import { UNITY_ADS_CONFIG } from '../lib/unityAds';
 import {
+  formatCoins,
   formatHistoryTimestamp,
   formatINR,
   maskAccountNumber,
@@ -666,6 +668,12 @@ export function AdminPanel() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between py-2 border-b border-slate-100">
+                      <span className="text-slate-600">PayPal Requests</span>
+                      <span className="font-semibold tabular-nums text-slate-900">
+                        {metrics.paypalCount}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between py-2 border-b border-slate-100">
                       <span className="text-slate-600">Rejected / Refunded</span>
                       <span className="font-semibold tabular-nums text-slate-900">
                         {metrics.rejectedCount}
@@ -680,6 +688,91 @@ export function AdminPanel() {
                   </div>
                 </section>
               </div>
+
+              {/* AppCreator24 & Unity Ads Connection Config */}
+              <section
+                aria-label="AppCreator24 and Unity Ads setup"
+                className="bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-sm font-bold text-slate-900">
+                      AppCreator24 &amp; Unity Ads
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Copy these values into your AppCreator24 dashboard under Web section and Ads &rarr; Unity Ads.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  {(
+                    [
+                      {
+                        key: 'ac24-url',
+                        label: 'AppCreator24 Web URL',
+                        value: UNITY_ADS_CONFIG.appCreator24WebUrl,
+                      },
+                      {
+                        key: 'unity-game-id',
+                        label: 'Unity Ads Game ID',
+                        value: UNITY_ADS_CONFIG.gameId,
+                      },
+                      {
+                        key: 'unity-interstitial',
+                        label: 'Interstitial Placement ID',
+                        value: UNITY_ADS_CONFIG.interstitialPlacementId,
+                      },
+                      {
+                        key: 'unity-rewarded',
+                        label: 'Rewarded Placement ID',
+                        value: UNITY_ADS_CONFIG.rewardedPlacementId,
+                      },
+                      {
+                        key: 'ac24-go-rewarded',
+                        label: 'AppCreator24 Rewarded Link',
+                        value: UNITY_ADS_CONFIG.appCreator24RewardedLink,
+                      },
+                      {
+                        key: 'ac24-go-interstitial',
+                        label: 'AppCreator24 Interstitial Link',
+                        value: UNITY_ADS_CONFIG.appCreator24InterstitialLink,
+                      },
+                    ] as const
+                  ).map(({ key, label, value }) => (
+                    <div
+                      key={key}
+                      className="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-medium text-slate-500">
+                          {label}
+                        </p>
+                        <p className="font-mono text-xs font-semibold text-slate-900 truncate mt-0.5">
+                          {value}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(key, value)}
+                        className="h-8 px-2.5 rounded-md bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+                      >
+                        {copiedKey === key ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
             </>
           )}
 
@@ -835,7 +928,9 @@ export function AdminPanel() {
                           <p className="text-[11px] font-medium text-slate-500">
                             {selectedWithdrawal.method === 'upi'
                               ? 'UPI Payment Handle'
-                              : 'Bank Account Destination'}
+                              : selectedWithdrawal.method === 'paypal'
+                                ? 'PayPal Email Address'
+                                : 'Bank Account Destination'}
                           </p>
                           <p className="text-sm font-semibold text-slate-900 break-all mt-0.5">
                             {selectedWithdrawal.destination}
@@ -871,6 +966,9 @@ export function AdminPanel() {
                           <p className="text-slate-500">Gross</p>
                           <p className="font-bold tabular-nums text-slate-900 mt-0.5 text-sm">
                             {formatINR(selectedWithdrawal.grossAmount)}
+                          </p>
+                          <p className="text-[10.5px] font-medium text-slate-500 tabular-nums mt-0.5">
+                            {formatCoins(selectedWithdrawal.grossAmount)}
                           </p>
                         </div>
                         <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
@@ -1082,11 +1180,21 @@ export function AdminPanel() {
                                 {u.email || u.uid}
                               </p>
                             </td>
-                            <td className="py-3 px-3 text-right font-bold tabular-nums text-slate-900 whitespace-nowrap">
-                              {formatINR(u.balance)}
+                            <td className="py-3 px-3 text-right whitespace-nowrap">
+                              <p className="font-bold tabular-nums text-slate-900">
+                                {formatCoins(u.balance)}
+                              </p>
+                              <p className="text-[10.5px] text-slate-500 tabular-nums">
+                                ≈ {formatINR(u.balance)}
+                              </p>
                             </td>
-                            <td className="py-3 px-3 text-right font-semibold tabular-nums text-blue-700 whitespace-nowrap">
-                              {formatINR(u.totalEarned)}
+                            <td className="py-3 px-3 text-right whitespace-nowrap">
+                              <p className="font-semibold tabular-nums text-blue-700">
+                                {formatCoins(u.totalEarned)}
+                              </p>
+                              <p className="text-[10.5px] text-slate-500 tabular-nums">
+                                ≈ {formatINR(u.totalEarned)}
+                              </p>
                             </td>
                             <td className="py-3 px-3 text-right tabular-nums text-slate-600 whitespace-nowrap">
                               {u.adsWatched}
@@ -1094,6 +1202,8 @@ export function AdminPanel() {
                             <td className="py-3 px-4 text-slate-600">
                               {u.upiId ? (
                                 <span>UPI · {u.upiId}</span>
+                              ) : u.paypalEmail ? (
+                                <span>PayPal · {u.paypalEmail}</span>
                               ) : u.bankAccountNumber ? (
                                 <span>
                                   {u.bankName || 'Bank'} ·{' '}

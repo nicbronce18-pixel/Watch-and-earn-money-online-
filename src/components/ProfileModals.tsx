@@ -380,6 +380,13 @@ export function AccountInfoModal({
           </div>
 
           <div className="py-3 flex items-center justify-between gap-4">
+            <span className="text-xs text-sky-200/70">Saved PayPal</span>
+            <span className="font-mono text-xs text-white truncate">
+              {account.paypalEmail || 'Not configured'}
+            </span>
+          </div>
+
+          <div className="py-3 flex items-center justify-between gap-4">
             <span className="text-xs text-sky-200/70">Country &amp; Currency</span>
             <span className="text-xs font-semibold text-white truncate">
               {region.flag} {region.name} ({account.currencyCode || region.currencyCode})
@@ -403,7 +410,7 @@ export function AccountInfoModal({
               className="watch-ads-cta w-full h-12 rounded-2xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <WalletIcon className="w-4 h-4" />
-              Manage UPI & Bank Account
+              Manage UPI, Bank &amp; PayPal
             </button>
           </div>
         </div>

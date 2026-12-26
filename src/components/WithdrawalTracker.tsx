@@ -6,17 +6,20 @@ import type {
   WithdrawalStatus,
 } from '../hooks/useBlueVault';
 import {
+  formatCoinNumber,
+  formatCoins,
   formatDisplayTxnId,
   formatHistoryTimestamp,
   formatINR,
   groupItemsByDate,
+  inrToCoins,
+  MIN_WITHDRAWAL_COINS,
 } from '../lib/validation';
 import {
-  convertInrToCurrency,
   FALLBACK_RATES_FROM_INR,
   formatLocalCurrency,
-  getCurrencySymbol,
 } from '../lib/regions';
+import { CoinIcon } from './CoinIcon';
 
 interface WithdrawalTrackerProps {
   withdrawals: WithdrawalRequestItem[];
@@ -174,59 +177,27 @@ function Upi3DBadge() {
   );
 }
 
+function PayPal3DBadge() {
+  return (
+    <div className="flex items-center justify-center select-none" aria-hidden="true">
+      <span className="font-display italic font-black text-[13px] tracking-tight leading-none text-[#003087]">
+        P<span className="text-[#0070ba] -ml-0.5">P</span>
+      </span>
+    </div>
+  );
+}
+
 function GoldCoin3D({
   size = 20,
-  symbol = '₹',
 }: {
   size?: number;
   symbol?: string;
 }) {
-  const coinChar = symbol.length <= 2 ? symbol : symbol.slice(0, 1);
   return (
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      className="shrink-0 drop-shadow-[0_2px_4px_rgba(234,88,12,0.38)]"
-      aria-hidden="true"
-    >
-      <defs>
-        <radialGradient id="coin3dOuter" cx="32%" cy="28%" r="72%">
-          <stop offset="0%" stopColor="#fef08a" />
-          <stop offset="42%" stopColor="#fb923c" />
-          <stop offset="100%" stopColor="#ea580c" />
-        </radialGradient>
-        <radialGradient id="coin3dInner" cx="35%" cy="30%" r="70%">
-          <stop offset="0%" stopColor="#fde047" />
-          <stop offset="55%" stopColor="#f59e0b" />
-          <stop offset="100%" stopColor="#d97706" />
-        </radialGradient>
-      </defs>
-      <circle cx="12" cy="12" r="10.8" fill="url(#coin3dOuter)" />
-      <circle
-        cx="12"
-        cy="12"
-        r="8.2"
-        fill="url(#coin3dInner)"
-        stroke="#fef9c3"
-        strokeWidth="0.9"
-        strokeOpacity="0.8"
-      />
-      {/* Top specular highlight */}
-      <ellipse cx="9.6" cy="7.4" rx="4.2" ry="1.8" fill="#ffffff" fillOpacity="0.45" />
-      {/* Embossed currency mark */}
-      <text
-        x="12"
-        y="15.3"
-        textAnchor="middle"
-        fontSize={coinChar.length > 1 ? '7.5' : '10'}
-        fontWeight="800"
-        fill="#fff7ed"
-        fontFamily="system-ui, sans-serif"
-      >
-        {coinChar}
-      </text>
-    </svg>
+    <CoinIcon
+      size={size}
+      className="drop-shadow-[0_2px_4px_rgba(234,88,12,0.34)]"
+    />
   );
 }
 
@@ -252,18 +223,15 @@ export function WithdrawalTracker({
   const [copiedUtrId, setCopiedUtrId] = useState<string | null>(null);
 
   const activeCurrency = (currencyCode || 'INR').toUpperCase();
-  const coinSymbol = getCurrencySymbol(activeCurrency);
-  const isZeroDecimal = activeCurrency === 'JPY' || activeCurrency === 'IDR';
+  const coinSymbol = 'C';
 
   const formatAmt = (inr: number) =>
     activeCurrency === 'INR'
       ? formatINR(inr)
       : formatLocalCurrency(inr, activeCurrency, rates, countryCode);
 
-  const formatNumeric = (inr: number) => {
-    const val = convertInrToCurrency(inr, activeCurrency, rates);
-    return val.toFixed(isZeroDecimal ? 0 : 2);
-  };
+  const formatCoinNumeric = (inr: number) =>
+    formatCoinNumber(inrToCoins(inr));
 
   const groupedWithdrawals = useMemo(
     () => groupItemsByDate(withdrawals),
@@ -350,7 +318,7 @@ export function WithdrawalTracker({
                 No withdrawals yet
               </p>
               <p className="text-xs text-[#5b7194] mt-1">
-                Submit a UPI or Bank withdrawal (min {formatAmt(100)}) to see your 3D payout history here.
+                Submit a UPI, Bank, or PayPal withdrawal (min {formatCoinNumber(MIN_WITHDRAWAL_COINS)} Coins) to see your payout history here.
               </p>
             </div>
           ) : (
@@ -372,7 +340,9 @@ export function WithdrawalTracker({
                     const cardTitle =
                       item.method === 'bank'
                         ? 'Bank Withdrawal'
-                        : 'UPI Withdrawal';
+                        : item.method === 'paypal'
+                          ? 'PayPal Withdrawal'
+                          : 'UPI Withdrawal';
 
                     return (
                       <div
@@ -386,7 +356,7 @@ export function WithdrawalTracker({
                             setExpandedId(isExpanded ? null : item.id)
                           }
                           aria-expanded={isExpanded}
-                          className="relative w-full pl-4 pr-3.5 py-3.5 flex items-center gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                          className="relative w-full pl-3.5 pr-3 py-3.5 flex items-center gap-2.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                         >
                           {/* Left Vertical Cobalt 3D Accent Pill */}
                           <span
@@ -394,9 +364,11 @@ export function WithdrawalTracker({
                             className={`absolute left-0 top-1/2 -translate-y-1/2 w-[4.5px] h-10 rounded-r-full bg-gradient-to-b ${meta.accentGradient} shadow-[1px_0_8px_rgba(37,99,235,0.42)]`}
                           />
                           {/* Raised 3D Icon Tile */}
-                          <span className="history-3d-icon-tile w-[50px] h-[50px] rounded-[15px] flex items-center justify-center shrink-0">
+                          <span className="history-3d-icon-tile w-[46px] h-[46px] rounded-[14px] flex items-center justify-center shrink-0">
                             {item.method === 'bank' ? (
                               <Bank3DIcon />
+                            ) : item.method === 'paypal' ? (
+                              <PayPal3DBadge />
                             ) : (
                               <Upi3DBadge />
                             )}
@@ -404,23 +376,23 @@ export function WithdrawalTracker({
 
                           {/* Center Title, Txn ID, Timestamp */}
                           <span className="min-w-0 flex-1 block">
-                            <span className="block font-display text-[15px] font-extrabold text-[#0f172a] leading-tight truncate">
+                            <span className="block font-display text-[13.5px] font-extrabold text-[#0f172a] leading-tight truncate">
                               {cardTitle}
                             </span>
-                            <span className="block text-[11.5px] font-medium text-[#55647d] leading-snug truncate mt-1">
+                            <span className="block text-[10.5px] font-medium text-[#55647d] leading-snug truncate mt-1">
                               Txn ID: {displayTxnId}
                             </span>
-                            <span className="block text-[11px] font-medium text-[#6e7e99] leading-snug mt-0.5">
+                            <span className="block text-[10.5px] font-medium text-[#6e7e99] leading-snug mt-0.5">
                               {formatHistoryTimestamp(item.createdAtMs)}
                             </span>
                           </span>
 
-                          {/* Right Amount + 3D Coin + Status Pill */}
+                          {/* Right Coin Amount + 3D Coin + Status Pill */}
                           <span className="shrink-0 flex flex-col items-end justify-center gap-2">
-                            <span className="inline-flex items-center gap-1.5 font-display text-[16px] font-extrabold tabular-nums text-[#0f172a] leading-none">
+                            <span className="inline-flex items-center gap-1 font-display text-[14.5px] font-extrabold tabular-nums text-[#0f172a] leading-none">
                               <span className="text-[#1e293b] font-black">-</span>
-                              <GoldCoin3D size={20} symbol={coinSymbol} />
-                              <span>{formatNumeric(item.grossAmount)}</span>
+                              <GoldCoin3D size={18} symbol={coinSymbol} />
+                              <span>{formatCoinNumeric(item.grossAmount)}</span>
                             </span>
                             <span
                               className={`inline-flex items-center justify-center px-2.5 py-1 rounded-[8px] text-[10px] font-extrabold uppercase tracking-[0.05em] leading-none ${meta.badgeClass}`}
@@ -450,6 +422,9 @@ export function WithdrawalTracker({
                                 <p className="text-[10.5px] text-[#64748b]">Gross</p>
                                 <p className="font-mono tabular-nums text-xs font-bold text-[#0f172a]">
                                   {formatAmt(item.grossAmount)}
+                                </p>
+                                <p className="text-[10px] font-medium text-[#64748b] tabular-nums">
+                                  {formatCoins(item.grossAmount)}
                                 </p>
                               </div>
                               <div>
@@ -601,10 +576,10 @@ export function WithdrawalTracker({
 
                         {/* Right Credit Amount + 3D Coin + SUCCESS Pill */}
                         <div className="shrink-0 flex flex-col items-end justify-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 font-display text-[16px] font-extrabold tabular-nums text-[#059669] leading-none">
+                          <span className="inline-flex items-center gap-1.5 font-display text-[15px] font-extrabold tabular-nums text-[#059669] leading-none">
                             <span>+</span>
-                            <GoldCoin3D size={20} symbol={coinSymbol} />
-                            <span>{formatNumeric(tx.amount)}</span>
+                            <GoldCoin3D size={19} symbol={coinSymbol} />
+                            <span>{formatCoinNumeric(tx.amount)}</span>
                           </span>
                           <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-[8px] text-[10px] font-extrabold uppercase tracking-[0.05em] leading-none history-3d-badge-success">
                             SUCCESS

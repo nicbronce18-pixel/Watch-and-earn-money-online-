@@ -1,6 +1,7 @@
 // Validation constants synchronized verbatim with firebase-blueprint.json
 export const MAX_DISPLAY_NAME = 80;
 export const MAX_UPI_LENGTH = 100;
+export const MAX_PAYPAL_EMAIL = 120;
 export const MAX_BANK_HOLDER = 80;
 export const MAX_BANK_ACCOUNT = 24;
 export const MAX_IFSC = 16;
@@ -10,13 +11,47 @@ export const MAX_TICKET_MESSAGE = 1000;
 export const MAX_UTR_LENGTH = 64;
 export const MAX_ADMIN_NOTE = 240;
 
+export const COINS_PER_INR = 100;
+export const AD_REWARD_COINS = 10;
+export const AD_REWARD_INR = Number((AD_REWARD_COINS / COINS_PER_INR).toFixed(2));
 export const MIN_WITHDRAWAL_INR = 100;
+export const MIN_WITHDRAWAL_COINS = MIN_WITHDRAWAL_INR * COINS_PER_INR;
 export const WITHDRAWAL_FEE_PERCENT = 5;
 
 export const UPI_PATTERN = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z]{2,32}$/;
+export const PAYPAL_EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 export const BANK_ACCOUNT_PATTERN = /^[0-9]{9,18}$/;
 export const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 export const UTR_PATTERN = /^[A-Za-z0-9_-]{6,64}$/;
+
+export function inrToCoins(amountInr: number): number {
+  if (!Number.isFinite(amountInr) || amountInr <= 0) return 0;
+  return Math.round(amountInr * COINS_PER_INR);
+}
+
+export function coinsToInr(coins: number): number {
+  if (!Number.isFinite(coins) || coins <= 0) return 0;
+  return Number((coins / COINS_PER_INR).toFixed(2));
+}
+
+export function formatCoinNumber(coins: number): string {
+  const safe = Number.isFinite(coins) ? Math.round(coins) : 0;
+  return safe.toLocaleString('en-US');
+}
+
+export function formatCoins(amountInr: number): string {
+  return `${formatCoinNumber(inrToCoins(amountInr))} Coins`;
+}
+
+export function validatePayPalEmail(raw: string): string | null {
+  const value = raw.trim();
+  if (!value) return 'Please enter your PayPal email address.';
+  if (value.length > MAX_PAYPAL_EMAIL) return 'PayPal email is too long.';
+  if (!PAYPAL_EMAIL_PATTERN.test(value)) {
+    return 'Enter a valid PayPal email (e.g. name@example.com).';
+  }
+  return null;
+}
 
 export interface WithdrawalBreakdown {
   grossAmount: number;
@@ -167,7 +202,7 @@ export function formatHistoryTimestamp(ms: number): string {
 }
 
 export function formatDisplayTxnId(
-  kind: 'bank' | 'upi' | 'ad_reward',
+  kind: 'bank' | 'upi' | 'paypal' | 'ad_reward',
   id: string,
   utrNumber?: string
 ): string {
@@ -177,12 +212,20 @@ export function formatDisplayTxnId(
   if (
     cleanId.startsWith('BANK') ||
     cleanId.startsWith('UPI') ||
+    cleanId.startsWith('PAYPAL') ||
     cleanId.startsWith('EARN')
   ) {
     return cleanId.slice(0, 14);
   }
   const digits = cleanId.replace(/[^0-9]/g, '').slice(-7).padStart(7, '2');
-  const prefix = kind === 'bank' ? 'BANK' : kind === 'upi' ? 'UPI' : 'EARN';
+  const prefix =
+    kind === 'bank'
+      ? 'BANK'
+      : kind === 'upi'
+        ? 'UPI'
+        : kind === 'paypal'
+          ? 'PAYPAL'
+          : 'EARN';
   return `${prefix}${digits}`;
 }
 

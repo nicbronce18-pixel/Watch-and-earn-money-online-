@@ -1,4 +1,5 @@
-import { formatINR } from '../lib/validation';
+import { formatCoins } from '../lib/validation';
+import { CoinIcon } from './CoinIcon';
 
 interface MasterCardGlassProps {
   balance: number;
@@ -6,13 +7,15 @@ interface MasterCardGlassProps {
   cardLast4?: string;
   balanceLabel?: string;
   formattedBalance?: string;
+  secondaryText?: string;
 }
 
 export function MasterCardGlass({
   balance,
   holderName,
-  balanceLabel = 'Available Balance',
+  balanceLabel = 'Available Coins',
   formattedBalance,
+  secondaryText = '100 Coins = ₹1',
 }: MasterCardGlassProps) {
   return (
     <div className="blue-master-card relative overflow-hidden rounded-[26px] px-6 py-5 aspect-[1.586/1] w-full flex flex-col justify-between select-none">
@@ -88,17 +91,23 @@ export function MasterCardGlass({
         </svg>
       </div>
 
-      {/* Middle Row: Available Balance + Subtle Hairline Divider */}
+      {/* Middle Row: Available Coins + Rate Line + Hairline Divider */}
       <div className="relative z-10 mt-2">
         <p className="text-[12.5px] font-medium text-[#526582] leading-tight mb-1">
           {balanceLabel}
         </p>
-        <p className="font-mono tabular-nums text-[33px] font-extrabold tracking-tight text-[#071433] leading-none">
-          {formattedBalance ?? formatINR(balance)}
+        <p className="font-mono tabular-nums text-[29px] font-extrabold tracking-tight text-[#071433] leading-none whitespace-nowrap inline-flex items-center gap-2">
+          <CoinIcon size={28} className="drop-shadow-[0_2px_6px_rgba(245,158,11,0.38)]" />
+          <span>{formattedBalance ?? formatCoins(balance)}</span>
         </p>
+        {secondaryText && (
+          <p className="text-[11px] font-semibold text-[#1d5bd6] mt-1.5 leading-tight">
+            {secondaryText}
+          </p>
+        )}
         <div
           aria-hidden="true"
-          className="mt-3.5 h-px w-[78%] bg-gradient-to-r from-[#b5cde9]/85 via-[#bed4ee]/45 to-transparent"
+          className="mt-2.5 h-px w-[78%] bg-gradient-to-r from-[#b5cde9]/85 via-[#bed4ee]/45 to-transparent"
         />
       </div>
 

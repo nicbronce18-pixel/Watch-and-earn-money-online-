@@ -3,6 +3,7 @@ import {
   Building2,
   CheckCircle2,
   Edit3,
+  Mail,
   Smartphone,
   Wallet as WalletIcon,
 } from 'lucide-react';
@@ -14,28 +15,29 @@ import type {
 import { POPULAR_INDIAN_BANKS } from '../lib/constants';
 import {
   calculateWithdrawalBreakdown,
+  COINS_PER_INR,
+  coinsToInr,
+  formatCoinNumber,
+  formatCoins,
   formatINR,
+  inrToCoins,
   maskAccountNumber,
   MAX_BANK_ACCOUNT,
   MAX_BANK_HOLDER,
   MAX_BANK_NAME,
   MAX_IFSC,
+  MAX_PAYPAL_EMAIL,
   MAX_UPI_LENGTH,
-  MIN_WITHDRAWAL_INR,
+  MIN_WITHDRAWAL_COINS,
   WITHDRAWAL_FEE_PERCENT,
 } from '../lib/validation';
 import {
-  convertCurrencyToInr,
-  convertInrToCurrency,
   FALLBACK_RATES_FROM_INR,
-  formatDirectCurrency,
   formatExchangeRateSummary,
   formatLocalCurrency,
-  getCurrencySymbol,
-  getMinWithdrawalLocal,
-  getWithdrawalPresetsLocal,
 } from '../lib/regions';
 import { WithdrawalTracker } from './WithdrawalTracker';
+import { CoinIcon } from './CoinIcon';
 
 interface WalletViewProps {
   account: WalletAccount;
@@ -54,13 +56,15 @@ interface WalletViewProps {
     ifsc: string;
     bankName: string;
   }) => Promise<{ ok: boolean; error?: string }>;
+  onSavePayPal: (email: string) => Promise<{ ok: boolean; error?: string }>;
   onWithdraw: (
-    method: 'upi' | 'bank',
+    method: 'upi' | 'bank' | 'paypal',
     amount: number
   ) => Promise<{ ok: boolean; error?: string; withdrawalId?: string }>;
 }
 
 const UPI_SUFFIXES = ['@upi', '@okhdfcbank', '@okicici', '@ybl'];
+const COIN_PRESETS = [10_000, 20_000, 50_000];
 
 export function WalletView({
   account,
@@ -74,9 +78,10 @@ export function WalletView({
   onSignIn,
   onSaveUpi,
   onSaveBank,
+  onSavePayPal,
   onWithdraw,
 }: WalletViewProps) {
-  const [payoutTab, setPayoutTab] = useState<'upi' | 'bank'>('upi');
+  const [payoutTab, setPayoutTab] = useState<'upi' | 'bank' | 'paypal'>('upi');
 
   // UPI form state
   const [upiInput, setUpiInput] = useState(account.upiId);
@@ -86,6 +91,15 @@ export function WalletView({
     text: string;
   } | null>(null);
   const [savingUpi, setSavingUpi] = useState(false);
+
+  // PayPal form state
+  const [paypalInput, setPaypalInput] = useState(account.paypalEmail || '');
+  const [editingPayPal, setEditingPayPal] = useState(!account.paypalEmail);
+  const [paypalFeedback, setPaypalFeedback] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+  } | null>(null);
+  const [savingPayPal, setSavingPayPal] = useState(false);
 
   // Bank form state
   const hasSavedBank = Boolean(
@@ -104,8 +118,8 @@ export function WalletView({
   } | null>(null);
   const [savingBank, setSavingBank] = useState(false);
 
-  // Withdrawal form state
-  const [withdrawAmount, setWithdrawAmount] = useState('');
+  // Withdrawal form state (entered in Coins)
+  const [withdrawCoins, setWithdrawCoins] = useState('');
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawFeedback, setWithdrawFeedback] = useState<{
     type: 'ok' | 'err';
@@ -116,6 +130,12 @@ export function WalletView({
     setUpiInput(account.upiId);
     if (account.upiId) setEditingUpi(false);
   }, [account.upiId]);
+
+  useEffect(() => {
+    const email = account.paypalEmail || '';
+    setPaypalInput(email);
+    if (email) setEditingPayPal(false);
+  }, [account.paypalEmail]);
 
   useEffect(() => {
     setHolderName(account.bankHolderName);
@@ -134,27 +154,18 @@ export function WalletView({
 
   const activeCurrency = (currencyCode || 'INR').toUpperCase();
   const activeCountry = (countryCode || 'IN').toUpperCase();
-  const currencySymbol = getCurrencySymbol(activeCurrency);
-  const isZeroDecimal = activeCurrency === 'JPY' || activeCurrency === 'IDR';
 
   const formatAmt = (inr: number) =>
     activeCurrency === 'INR'
       ? formatINR(inr)
       : formatLocalCurrency(inr, activeCurrency, rates, activeCountry);
 
-  const formatLocalDirect = (local: number) =>
-    formatDirectCurrency(local, activeCurrency, activeCountry);
-
-  const minWithdrawalLocal = getMinWithdrawalLocal(
-    MIN_WITHDRAWAL_INR,
-    activeCurrency,
-    rates
-  );
-  const presetsLocal = getWithdrawalPresetsLocal(activeCurrency, rates);
   const fxRateSummary = formatExchangeRateSummary(activeCurrency, rates);
 
-  const parsedAmount = Number(withdrawAmount);
-  const breakdown = calculateWithdrawalBreakdown(parsedAmount);
+  const parsedCoins = Number(withdrawCoins);
+  const validCoins = Number.isFinite(parsedCoins) && parsedCoins > 0 ? Math.floor(parsedCoins) : 0;
+  const grossInr = coinsToInr(validCoins);
+  const breakdown = calculateWithdrawalBreakdown(grossInr);
 
   const handleSaveUpi = async (e: FormEvent) => {
     e.preventDefault();
@@ -173,6 +184,29 @@ export function WalletView({
       }
     } finally {
       setSavingUpi(false);
+    }
+  };
+
+  const handleSavePayPal = async (e: FormEvent) => {
+    e.preventDefault();
+    setPaypalFeedback(null);
+    setSavingPayPal(true);
+    try {
+      const res = await onSavePayPal(paypalInput);
+      if (res.ok) {
+        setEditingPayPal(false);
+        setPaypalFeedback({
+          type: 'ok',
+          text: 'PayPal email saved for withdrawals.',
+        });
+      } else {
+        setPaypalFeedback({
+          type: 'err',
+          text: res.error || 'Could not save PayPal email.',
+        });
+      }
+    } finally {
+      setSavingPayPal(false);
     }
   };
 
@@ -204,23 +238,30 @@ export function WalletView({
     }
   };
 
+  const methodLabel =
+    payoutTab === 'upi' ? 'UPI' : payoutTab === 'bank' ? 'Bank' : 'PayPal';
+
   const handleWithdraw = async (e: FormEvent) => {
     e.preventDefault();
     setWithdrawFeedback(null);
-    const localAmountNum = Number(withdrawAmount);
-    const inrAmount =
-      activeCurrency === 'INR'
-        ? localAmountNum
-        : convertCurrencyToInr(localAmountNum, activeCurrency, rates);
+    const coinsNum = Number(withdrawCoins);
+    if (!Number.isFinite(coinsNum) || coinsNum < MIN_WITHDRAWAL_COINS) {
+      setWithdrawFeedback({
+        type: 'err',
+        text: `Minimum withdrawal is ${formatCoinNumber(MIN_WITHDRAWAL_COINS)} Coins (₹100).`,
+      });
+      return;
+    }
+    const inrAmount = coinsToInr(Math.floor(coinsNum));
     setWithdrawing(true);
     try {
       const res = await onWithdraw(payoutTab, inrAmount);
       if (res.ok) {
-        const calc = calculateWithdrawalBreakdown(localAmountNum);
-        setWithdrawAmount('');
+        const calc = calculateWithdrawalBreakdown(inrAmount);
+        setWithdrawCoins('');
         setWithdrawFeedback({
           type: 'ok',
-          text: `Withdrawal request ${res.withdrawalId ? `(${res.withdrawalId}) ` : ''}submitted for admin approval — Net payable ${formatLocalDirect(calc.netPayable)} after 5% fee.`,
+          text: `Withdrawal request ${res.withdrawalId ? `(${res.withdrawalId}) ` : ''}submitted via ${methodLabel} — Net payable ${formatAmt(calc.netPayable)} after 5% fee.`,
         });
       } else {
         setWithdrawFeedback({
@@ -243,28 +284,41 @@ export function WalletView({
   };
 
   const canWithdraw =
-    payoutTab === 'upi' ? Boolean(account.upiId) : hasSavedBank;
+    payoutTab === 'upi'
+      ? Boolean(account.upiId)
+      : payoutTab === 'bank'
+        ? hasSavedBank
+        : Boolean(account.paypalEmail);
+
+  const missingMethodLabel =
+    payoutTab === 'upi'
+      ? 'UPI ID'
+      : payoutTab === 'bank'
+        ? 'Bank Account'
+        : 'PayPal Email';
 
   return (
     <div className="space-y-4">
-      {/* Wallet Balance Overview */}
+      {/* Wallet Coin Balance Overview */}
       <section className="glass-panel rounded-[24px] p-4 space-y-3">
         <div>
           <p className="text-xs font-medium text-sky-200/75">
-            Withdrawable Balance
+            Available Coins
           </p>
-          <p className="font-mono tabular-nums text-[28px] font-bold text-white mt-0.5 leading-tight">
-            {formatAmt(account.balance)}
+          <p className="font-mono tabular-nums text-[28px] font-bold text-white mt-0.5 leading-tight inline-flex items-center gap-2">
+            <CoinIcon size={26} className="drop-shadow-[0_2px_6px_rgba(245,158,11,0.38)]" />
+            <span>{formatCoins(account.balance)}</span>
           </p>
           <p className="text-[11.5px] text-sky-200/70 mt-1">
-            Min {formatLocalDirect(minWithdrawalLocal)} · {WITHDRAWAL_FEE_PERCENT}% fee · Earned{' '}
-            {formatAmt(account.totalEarned)}
+            {COINS_PER_INR} Coins = ₹1 · Min {formatCoinNumber(MIN_WITHDRAWAL_COINS)} Coins · Earned{' '}
+            {formatCoins(account.totalEarned)}
           </p>
-          {fxRateSummary && (
-            <p className="text-[11px] font-mono tabular-nums text-sky-300 mt-1">
-              {fxRateSummary} · {rateSource === 'live' ? 'Live exchange rate' : 'Reference rate'}
-            </p>
-          )}
+          <p className="text-[11px] font-mono tabular-nums text-sky-300 mt-1">
+            Converted value: ≈ {formatAmt(account.balance)}
+            {fxRateSummary
+              ? ` · ${fxRateSummary} (${rateSource === 'live' ? 'Live' : 'Ref'})`
+              : ''}
+          </p>
         </div>
         {!isSignedIn && (
           <button
@@ -284,18 +338,18 @@ export function WalletView({
           <div className="space-y-3">
             <div>
               <h2 className="font-display text-base font-bold text-white">
-                Withdraw Funds
+                Redeem Coins
               </h2>
               <p className="text-xs text-sky-200/70 mt-0.5">
-                Min {formatLocalDirect(minWithdrawalLocal)} · {WITHDRAWAL_FEE_PERCENT}% withdrawal fee
+                {COINS_PER_INR} Coins = ₹1 · Min {formatCoinNumber(MIN_WITHDRAWAL_COINS)} Coins · {WITHDRAWAL_FEE_PERCENT}% fee
               </p>
             </div>
 
-            {/* Interactive Segmented Control: UPI Payment | Bank Account */}
+            {/* Interactive Segmented Control: UPI | Bank | PayPal */}
             <div
               role="tablist"
               aria-label="Withdrawal payment method"
-              className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-sky-100/75 backdrop-blur-md border border-white/90"
+              className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-sky-100/75 backdrop-blur-md border border-white/90"
             >
               <button
                 type="button"
@@ -305,14 +359,14 @@ export function WalletView({
                   setPayoutTab('upi');
                   setWithdrawFeedback(null);
                 }}
-                className={`min-h-[42px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[42px] px-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
                   payoutTab === 'upi'
                     ? 'bg-sky-500 text-white shadow-sm'
                     : 'text-sky-200/75 hover:text-white'
                 }`}
               >
                 <Smartphone className="w-3.5 h-3.5 shrink-0" />
-                UPI Payment
+                UPI
               </button>
               <button
                 type="button"
@@ -322,14 +376,31 @@ export function WalletView({
                   setPayoutTab('bank');
                   setWithdrawFeedback(null);
                 }}
-                className={`min-h-[42px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[42px] px-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
                   payoutTab === 'bank'
                     ? 'bg-sky-500 text-white shadow-sm'
                     : 'text-sky-200/75 hover:text-white'
                 }`}
               >
                 <Building2 className="w-3.5 h-3.5 shrink-0" />
-                Bank Account
+                Bank
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={payoutTab === 'paypal'}
+                onClick={() => {
+                  setPayoutTab('paypal');
+                  setWithdrawFeedback(null);
+                }}
+                className={`min-h-[42px] px-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+                  payoutTab === 'paypal'
+                    ? 'bg-sky-500 text-white shadow-sm'
+                    : 'text-sky-200/75 hover:text-white'
+                }`}
+              >
+                <Mail className="w-3.5 h-3.5 shrink-0" />
+                PayPal
               </button>
             </div>
           </div>
@@ -589,52 +660,133 @@ export function WalletView({
             </div>
           )}
 
-          {/* Withdrawal Amount Input + Live Gross / 5% Fee / Net Payable Breakdown */}
+          {/* PayPal Email Details */}
+          {payoutTab === 'paypal' && (
+            <div className="space-y-4 pt-1">
+              {!editingPayPal && account.paypalEmail ? (
+                <div className="flex items-center justify-between gap-4 py-3.5 border-y border-sky-200/12">
+                  <div className="min-w-0">
+                    <p className="text-xs text-sky-200/70">Saved PayPal Email</p>
+                    <p className="font-mono text-base font-semibold text-white truncate mt-0.5">
+                      {account.paypalEmail}
+                    </p>
+                    <p className="text-xs text-sky-300/80 mt-0.5">
+                      PayPal Transfer · Admin verified with transaction ID
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingPayPal(true);
+                      setPaypalFeedback(null);
+                    }}
+                    className="min-h-[44px] px-3.5 rounded-xl glass-surface text-xs font-semibold text-sky-100 hover:text-white inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    Edit
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleSavePayPal} className="space-y-3.5">
+                  <div>
+                    <label
+                      htmlFor="paypal-email-input"
+                      className="block text-xs font-medium text-sky-100/85 mb-1.5"
+                    >
+                      Enter your PayPal Email
+                    </label>
+                    <input
+                      id="paypal-email-input"
+                      type="email"
+                      maxLength={MAX_PAYPAL_EMAIL}
+                      value={paypalInput}
+                      onChange={(e) => setPaypalInput(e.target.value)}
+                      placeholder="yourname@example.com"
+                      className="w-full h-12 px-4 rounded-xl bg-white/80 backdrop-blur-md border border-sky-200/90 text-sm font-mono text-white placeholder:text-sky-200/35 focus:outline-none focus:border-sky-400"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="submit"
+                      disabled={savingPayPal}
+                      className="watch-ads-cta h-11 px-5 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    >
+                      {savingPayPal ? 'Saving...' : 'Save PayPal Email'}
+                    </button>
+                    {account.paypalEmail && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaypalInput(account.paypalEmail || '');
+                          setEditingPayPal(false);
+                        }}
+                        className="h-11 px-4 rounded-xl text-xs font-medium text-sky-200/80 hover:text-white cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                </form>
+              )}
+
+              {paypalFeedback && (
+                <p
+                  className={`text-xs flex items-center gap-2 ${
+                    paypalFeedback.type === 'ok' ? 'text-sky-300' : 'text-rose-300'
+                  }`}
+                >
+                  {paypalFeedback.type === 'ok' && (
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{paypalFeedback.text}</span>
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Withdrawal Coin Input + Live Converted Value / 5% Fee / Net Payable Breakdown */}
           <form
             onSubmit={handleWithdraw}
             className="pt-4 border-t border-sky-200/12 space-y-4"
           >
             <div className="flex items-center justify-between gap-2">
               <label
-                htmlFor="withdraw-amount"
+                htmlFor="withdraw-coins"
                 className="text-sm font-display font-semibold text-white"
               >
-                Withdrawal Amount ({payoutTab === 'upi' ? 'UPI' : 'Bank'})
+                Coins to Withdraw ({methodLabel})
               </label>
               <span className="text-xs text-sky-200/75 font-mono tabular-nums">
-                Min {formatLocalDirect(minWithdrawalLocal)}
+                Min {formatCoinNumber(MIN_WITHDRAWAL_COINS)} Coins
               </span>
             </div>
 
             <div className="flex items-center gap-2.5">
               <div className="relative flex-1">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 z-10 font-mono text-sm font-bold text-[#1b64e8] pointer-events-none">
-                  {currencySymbol}
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none flex items-center justify-center">
+                  <CoinIcon size={20} />
                 </span>
                 <input
-                  id="withdraw-amount"
+                  id="withdraw-coins"
                   type="number"
-                  step={isZeroDecimal ? '1' : '0.01'}
-                  min={minWithdrawalLocal}
-                  value={withdrawAmount}
-                  onChange={(e) => setWithdrawAmount(e.target.value)}
-                  placeholder={minWithdrawalLocal.toFixed(isZeroDecimal ? 0 : 2)}
-                  className={`w-full h-12 pr-4 rounded-xl bg-white/80 backdrop-blur-md border border-sky-200/90 text-base font-mono tabular-nums text-white placeholder:text-sky-200/35 focus:outline-none focus:border-sky-400 ${
-                    currencySymbol.length > 2 ? 'pl-14' : currencySymbol.length > 1 ? 'pl-11' : 'pl-8'
-                  }`}
+                  step="100"
+                  min={MIN_WITHDRAWAL_COINS}
+                  value={withdrawCoins}
+                  onChange={(e) => setWithdrawCoins(e.target.value)}
+                  placeholder={String(MIN_WITHDRAWAL_COINS)}
+                  className="w-full h-12 pl-10 pr-4 rounded-xl bg-white/80 backdrop-blur-md border border-sky-200/90 text-base font-mono tabular-nums text-white placeholder:text-sky-200/35 focus:outline-none focus:border-sky-400"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => {
-                  const localBal = convertInrToCurrency(
-                    account.balance,
-                    activeCurrency,
-                    rates
-                  );
+                  const maxCoins = Math.floor(inrToCoins(account.balance));
                   const val =
-                    localBal >= minWithdrawalLocal ? localBal : minWithdrawalLocal;
-                  setWithdrawAmount(val.toFixed(isZeroDecimal ? 0 : 2));
+                    maxCoins >= MIN_WITHDRAWAL_COINS
+                      ? maxCoins
+                      : MIN_WITHDRAWAL_COINS;
+                  setWithdrawCoins(String(val));
                 }}
                 className="h-12 px-4 rounded-xl glass-surface text-xs font-semibold text-sky-200 hover:text-white cursor-pointer whitespace-nowrap"
               >
@@ -642,35 +794,37 @@ export function WalletView({
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {presetsLocal.map((preset) => (
+            <div className="grid grid-cols-3 gap-2">
+              {COIN_PRESETS.map((presetCoins) => (
                 <button
-                  key={preset.inrValue}
+                  key={presetCoins}
                   type="button"
-                  onClick={() =>
-                    setWithdrawAmount(
-                      preset.localValue.toFixed(isZeroDecimal ? 0 : 2)
-                    )
-                  }
-                  className="h-9 px-3.5 rounded-lg bg-sky-500/10 border border-sky-300/15 text-xs font-mono tabular-nums text-sky-100 hover:bg-sky-500/20 cursor-pointer"
+                  onClick={() => setWithdrawCoins(String(presetCoins))}
+                  className="h-9 px-2 rounded-lg bg-sky-500/10 border border-sky-300/15 text-xs font-mono tabular-nums text-sky-100 hover:bg-sky-500/20 cursor-pointer whitespace-nowrap text-center"
                 >
-                  {preset.label}
+                  {formatCoinNumber(presetCoins)}
                 </button>
               ))}
             </div>
 
-            {/* Gross Amount / 5% Withdrawal Fee / Net Payable Breakdown */}
+            {/* Coins / Converted Value / 5% Withdrawal Fee / Net Payable Breakdown */}
             <div className="rounded-2xl bg-white/70 backdrop-blur-md border border-white/90 p-4 space-y-2.5">
               <div className="flex items-center justify-between text-xs text-sky-200/80">
-                <span>Gross Amount</span>
+                <span>Coins to Redeem</span>
                 <span className="font-mono tabular-nums font-medium text-white">
-                  {formatLocalDirect(breakdown.grossAmount)}
+                  {formatCoinNumber(validCoins)} Coins
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs text-sky-200/80">
+                <span>Converted Value ({COINS_PER_INR} Coins = ₹1)</span>
+                <span className="font-mono tabular-nums font-medium text-white">
+                  {formatAmt(breakdown.grossAmount)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs text-sky-200/80">
                 <span>Withdrawal Fee ({WITHDRAWAL_FEE_PERCENT}%)</span>
                 <span className="font-mono tabular-nums font-medium text-sky-200">
-                  -{formatLocalDirect(breakdown.feeAmount)}
+                  -{formatAmt(breakdown.feeAmount)}
                 </span>
               </div>
               <div className="pt-2.5 border-t border-sky-200/12 flex items-center justify-between">
@@ -678,7 +832,7 @@ export function WalletView({
                   Net Payable Amount
                 </span>
                 <span className="font-mono tabular-nums text-base font-bold text-sky-300">
-                  {formatLocalDirect(breakdown.netPayable)}
+                  {formatAmt(breakdown.netPayable)}
                 </span>
               </div>
             </div>
@@ -711,10 +865,10 @@ export function WalletView({
               {withdrawing
                 ? 'Submitting request...'
                 : !canWithdraw
-                  ? `Save ${payoutTab === 'upi' ? 'UPI ID' : 'Bank Account'} to Withdraw`
-                  : breakdown.grossAmount >= minWithdrawalLocal
-                    ? `Request ${formatLocalDirect(breakdown.netPayable)} via ${payoutTab === 'upi' ? 'UPI' : 'Bank'}`
-                    : `Request ${payoutTab === 'upi' ? 'UPI' : 'Bank'} Withdrawal`}
+                  ? `Save ${missingMethodLabel} to Withdraw`
+                  : validCoins >= MIN_WITHDRAWAL_COINS
+                    ? `Request ${formatAmt(breakdown.netPayable)} via ${methodLabel}`
+                    : `Request ${methodLabel} Withdrawal`}
             </button>
           </form>
         </section>

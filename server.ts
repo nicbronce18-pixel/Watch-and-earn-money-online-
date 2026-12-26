@@ -121,6 +121,25 @@ async function startServer() {
     next();
   });
 
+  // Public Unity Ads & AppCreator24 connection metadata (no secrets)
+  app.get('/api/ads-config', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json({
+      provider: 'unity-ads',
+      appCreator24Ready: true,
+      gameId: process.env.VITE_UNITY_GAME_ID || '800556992',
+      interstitialPlacementId:
+        process.env.VITE_UNITY_INTERSTITIAL_PLACEMENT_ID || 'BP_Interstitial_Android',
+      rewardedPlacementId:
+        process.env.VITE_UNITY_REWARDED_PLACEMENT_ID || 'BP_Rewarded_Android',
+      rewardedLink: 'go:rewarded',
+      interstitialLink: 'go:interstitial',
+      webUrl:
+        process.env.APP_URL ||
+        'https://ais-pre-tcho5swsoemmd2erwggycr-463682444278.asia-east1.run.app',
+    });
+  });
+
   // Real-time exchange rates (base INR -> all supported local currencies)
   app.get('/api/exchange-rates', async (req, res) => {
     try {

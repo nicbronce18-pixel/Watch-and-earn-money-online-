@@ -56,11 +56,11 @@ export const TERMS_CONDITIONS_SECTIONS = [
   },
   {
     heading: '2. Watch Ads Rewards',
-    body: 'Sponsored ad rewards are credited to your BlueVault virtual card upon completing the full ad preview countdown. Automated scripts, ad-skipping tools, or fraudulent activity may result in reward reversal or account suspension.',
+    body: 'Each completed rewarded ad earns 10 Coins (100 Coins = ₹1), credited to your BlueVault virtual card immediately upon completion. Automated scripts, ad-skipping tools, or fraudulent activity may result in reward reversal or account suspension.',
   },
   {
-    heading: '3. UPI & Bank Account Withdrawals',
-    body: 'The minimum withdrawal amount is ₹100 for both UPI and Bank Account (IMPS/NEFT) payouts. A standard 5% withdrawal processing fee is deducted from the gross amount, and the net payable amount is sent after admin approval and UTR verification.',
+    heading: '3. UPI, Bank & PayPal Withdrawals',
+    body: 'Coins convert at 100 Coins = ₹1 (minimum withdrawal: 10,000 Coins = ₹100) for UPI, Bank Account (IMPS/NEFT), and PayPal payouts. A standard 5% withdrawal processing fee is deducted from the converted gross amount, and the net payable amount is sent after admin approval and UTR/transaction verification.',
   },
   {
     heading: '4. Service Updates & Support',
@@ -86,7 +86,7 @@ export const SPONSORED_ADS: SponsoredAd[] = [
     title: 'Cobalt Studio Pro ANC',
     subtitle: '48-hour lossless wireless audio crafted in anodized cobalt aluminum.',
     durationSeconds: 5,
-    rewardInr: 12.5,
+    rewardInr: 0.1,
     imageUrl: '/src/assets/images/ad_banner_audio_1796697766992.jpg',
     category: 'Consumer Audio',
   },
@@ -96,7 +96,7 @@ export const SPONSORED_ADS: SponsoredAd[] = [
     title: 'Urban S2 Electric Commuter',
     subtitle: 'Zero-emission city range up to 110 km with instant regenerative braking.',
     durationSeconds: 5,
-    rewardInr: 15.0,
+    rewardInr: 0.1,
     imageUrl: '/src/assets/images/ad_banner_mobility_1796697765891.jpg',
     category: 'Smart Mobility',
   },
@@ -106,7 +106,7 @@ export const SPONSORED_ADS: SponsoredAd[] = [
     title: 'Lakefront Glass Villas',
     subtitle: 'Weekend hillside escapes with private heated infinity pools across India.',
     durationSeconds: 5,
-    rewardInr: 18.0,
+    rewardInr: 0.1,
     imageUrl: '/src/assets/images/ad_banner_travel_1796697766472.jpg',
     category: 'Luxury Travel',
   },
@@ -194,23 +194,23 @@ export const ADMIN_EMAIL = 'nicbronce18@gmail.com';
 
 export const SUPPORT_FAQS = [
   {
-    question: 'How fast do UPI and Bank withdrawals arrive?',
+    question: 'How fast do UPI, Bank, and PayPal withdrawals arrive?',
     answer:
       'Once your request is approved by an admin and payment is verified, your Transaction ID / UTR is recorded in the Withdrawal Tracker and funds arrive promptly.',
   },
   {
-    question: 'What is the minimum withdrawal amount and fee?',
+    question: 'What is the coin value, minimum withdrawal, and fee?',
     answer:
-      'The minimum withdrawal is ₹100 for both UPI and Bank Account payouts. A 5% processing fee applies, and you see the exact gross amount, fee, and net payable amount before submitting.',
+      '100 Coins = ₹1. The minimum withdrawal is 10,000 Coins (₹100) for UPI, Bank Transfer, and PayPal payouts. A 5% processing fee applies, and you see the exact gross value, fee, and net payout before submitting.',
   },
   {
-    question: 'When is my Watch Ads reward credited?',
+    question: 'When are my Watch Ads coins credited?',
     answer:
-      'Rewards are added instantly to your BlueVault card balance the moment the ad countdown finishes.',
+      'You earn 10 Coins per completed ad, added instantly to your BlueVault card balance (100 Coins = ₹1).',
   },
   {
-    question: 'Can I update my UPI ID or Bank Account later?',
+    question: 'Can I update my UPI ID, Bank Account, or PayPal later?',
     answer:
-      'Yes, open the Wallet tab anytime to switch between UPI and Bank Account or edit your saved details.',
+      'Yes, open the Wallet tab anytime to switch between UPI, Bank Account, and PayPal or edit your saved details.',
   },
 ];

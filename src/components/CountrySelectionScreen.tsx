@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Globe, Search } from 'lucide-react';
-import { SPONSORED_ADS } from '../lib/constants';
 import {
-  calculateRegionalAdRewardInr,
-  formatLocalCurrency,
   getCountryByCode,
   SUPPORTED_COUNTRIES,
   type CountryRegion,
 } from '../lib/regions';
+import { AD_REWARD_INR, formatCoins } from '../lib/validation';
 
 interface CountrySelectionScreenProps {
   initialCountryCode?: string;
@@ -19,9 +17,7 @@ interface CountrySelectionScreenProps {
   onConfirm: (country: CountryRegion) => Promise<void> | void;
 }
 
-const MAX_BASE_AD_REWARD_INR = Math.max(
-  ...SPONSORED_ADS.map((ad) => ad.rewardInr)
-);
+const PER_AD_REWARD_DISPLAY = formatCoins(AD_REWARD_INR);
 
 export function CountrySelectionScreen({
   initialCountryCode,
@@ -70,16 +66,7 @@ export function CountrySelectionScreen({
     }
   };
 
-  const selectedMaxRewardInr = calculateRegionalAdRewardInr(
-    MAX_BASE_AD_REWARD_INR,
-    selectedCountry.code
-  );
-  const selectedMaxRewardDisplay = formatLocalCurrency(
-    selectedMaxRewardInr,
-    selectedCountry.currencyCode,
-    rates,
-    selectedCountry.code
-  );
+  const selectedMaxRewardDisplay = PER_AD_REWARD_DISPLAY;
 
   return (
     <div className="relative h-full w-full overflow-hidden flex flex-col neo-login-canvas text-[#081838]">
@@ -121,8 +108,8 @@ export function CountrySelectionScreen({
           Select Your Country
         </h1>
         <p className="mt-1 text-[13px] font-medium text-[#445c84] leading-snug">
-          Your wallet balance converts to your local currency and ad payouts match
-          regional ad rates.
+          Earn {PER_AD_REWARD_DISPLAY} per ad (100 Coins = ₹1) and withdraw in your local currency
+          via UPI, Bank, or PayPal.
         </p>
 
         {/* Search Input */}
@@ -153,16 +140,6 @@ export function CountrySelectionScreen({
         ) : (
           filteredCountries.map((country) => {
             const isSelected = country.code === selectedCountry.code;
-            const maxRewardInr = calculateRegionalAdRewardInr(
-              MAX_BASE_AD_REWARD_INR,
-              country.code
-            );
-            const maxLocalReward = formatLocalCurrency(
-              maxRewardInr,
-              country.currencyCode,
-              rates,
-              country.code
-            );
 
             return (
               <button
@@ -191,7 +168,7 @@ export function CountrySelectionScreen({
                       {country.currencySymbol === country.currencyCode
                         ? country.currencyCode
                         : `${country.currencyCode} (${country.currencySymbol})`}{' '}
-                      · {country.adTierLabel}
+                      · Local payout
                     </p>
                   </div>
                 </div>
@@ -199,13 +176,10 @@ export function CountrySelectionScreen({
                 <div className="flex items-center gap-2.5 shrink-0">
                   <div className="text-right">
                     <p className="font-mono tabular-nums text-[12.5px] font-bold text-[#1450c8] leading-tight">
-                      Up to {maxLocalReward}
+                      {PER_AD_REWARD_DISPLAY}
                     </p>
                     <p className="font-mono tabular-nums text-[10.5px] font-medium text-[#5c7296] mt-0.5">
-                      {country.adRateMultiplier.toFixed(
-                        country.adRateMultiplier % 1 === 0 ? 1 : 2
-                      )}
-                      x / ad
+                      per ad
                     </p>
                   </div>
 
@@ -235,7 +209,7 @@ export function CountrySelectionScreen({
               {selectedCountry.currencyCode}
             </span>
             <span className="font-mono tabular-nums font-bold text-[#1b5cd6] shrink-0">
-              {selectedCountry.adRateMultiplier}x · Up to {selectedMaxRewardDisplay}/ad
+              {selectedMaxRewardDisplay} / ad
             </span>
           </div>
           {error && (
