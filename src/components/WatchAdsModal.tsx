@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MutableRefObject } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -12,6 +12,7 @@ import {
   detectUnityAdsRuntime,
   tryShowUnityRewardedAd,
   UNITY_ADS_CONFIG,
+  type UnityRewardedResult,
 } from '../lib/unityAds';
 import { SPONSORED_ADS, type SponsoredAd } from '../lib/constants';
 import {
@@ -26,6 +27,7 @@ interface WatchAdsModalProps {
   currencyCode: string;
   rates: Record<string, number>;
   adIndex: number;
+  pendingAdPromiseRef?: MutableRefObject<Promise<UnityRewardedResult> | null>;
   onClose: () => void;
   onNextAd: () => void;
   onClaimReward: (ad: SponsoredAd) => Promise<number | void>;
@@ -41,6 +43,7 @@ export function WatchAdsModal({
   currencyCode,
   rates,
   adIndex,
+  pendingAdPromiseRef,
   onClose,
   onNextAd,
   onClaimReward,
@@ -51,12 +54,11 @@ export function WatchAdsModal({
   const [phase, setPhase] = useState<UnityAdPhase>('loading');
   const [attempt, setAttempt] = useState(0);
   const [statusMessage, setStatusMessage] = useState<string>('');
-  const isAppCreator24WebView = detectUnityAdsRuntime() === 'appcreator24';
 
   const region = getCountryByCode(countryCode);
   const formattedReward = formatCoins(AD_REWARD_INR);
 
-  // Request Unity rewarded ad via Android WebView bridge or AppCreator24 scheme
+  // Request Unity rewarded ad (consumes synchronous click promise if already started)
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -64,8 +66,13 @@ export function WatchAdsModal({
     setStatusMessage('Loading ad...');
 
     const loadUnityAd = async () => {
+      const preStarted = pendingAdPromiseRef?.current ?? null;
+      if (pendingAdPromiseRef) {
+        pendingAdPromiseRef.current = null;
+      }
+
       const runtime = detectUnityAdsRuntime();
-      if (runtime === 'web') {
+      if (!preStarted && runtime === 'web') {
         if (!cancelled) {
           setStatusMessage('');
           setPhase('unavailable');
@@ -77,7 +84,9 @@ export function WatchAdsModal({
         setStatusMessage('Opening ad...');
       }
 
-      const result = await tryShowUnityRewardedAd();
+      const result = preStarted
+        ? await preStarted
+        : await tryShowUnityRewardedAd();
       if (cancelled) return;
 
       if (result.handled) {
@@ -200,25 +209,19 @@ export function WatchAdsModal({
               >
                 Back to Home
               </button>
-              {isAppCreator24WebView ? (
-                <a
-                  href={UNITY_ADS_CONFIG.appCreator24RewardedLink}
-                  onClick={() => setStatusMessage('Opening rewarded ad...')}
-                  className="h-12 rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-sm font-bold text-white inline-flex items-center justify-center gap-2 shadow-lg cursor-pointer"
-                >
-                  <Play className="w-4 h-4 fill-current" />
-                  Watch Rewarded
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setAttempt((prev) => prev + 1)}
-                  className="h-12 rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-sm font-bold text-white inline-flex items-center justify-center gap-2 shadow-lg cursor-pointer"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                  Retry Ad
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (pendingAdPromiseRef && detectUnityAdsRuntime() !== 'web') {
+                    pendingAdPromiseRef.current = tryShowUnityRewardedAd();
+                  }
+                  setAttempt((prev) => prev + 1);
+                }}
+                className="h-12 rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-sm font-bold text-white inline-flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Retry Ad
+              </button>
             </div>
           </div>
         )}

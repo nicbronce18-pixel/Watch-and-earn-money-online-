@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -52,19 +51,10 @@ public class MainActivity extends AppCompatActivity implements IUnityAdsInitiali
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return handleGoLink(request != null && request.getUrl() != null ? request.getUrl().toString() : null);
-            }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                return handleGoLink(url);
-            }
-        });
+        webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
 
+        webView.addJavascriptInterface(new AppCreator24Bridge(), "AppCreator24");
         webView.addJavascriptInterface(new AdBridge(), "Android");
 
         setContentView(webView);
@@ -234,10 +224,17 @@ public class MainActivity extends AppCompatActivity implements IUnityAdsInitiali
         ));
     }
 
-    private boolean handleGoLink(String rawUrl) {
-        if (rawUrl == null) return false;
-        String url = rawUrl.trim().toLowerCase();
-        if ("go:rewarded".equals(url)) {
+    private boolean isTrustedOrigin() {
+        String currentUrl = webView.getUrl();
+        return currentUrl != null &&
+            (currentUrl.startsWith(WEBSITE_URL) ||
+                currentUrl.startsWith(DEV_WEBSITE_URL));
+    }
+
+    private class AppCreator24Bridge {
+
+        @JavascriptInterface
+        public void showRewardedAd() {
             runOnUiThread(() -> {
                 if (!isTrustedOrigin()) {
                     notifyWebsite("onAdUnavailable");
@@ -252,9 +249,10 @@ public class MainActivity extends AppCompatActivity implements IUnityAdsInitiali
                     notifyUnityFailed("No rewarded ad ready yet.");
                 }
             });
-            return true;
         }
-        if ("go:interstitial".equals(url)) {
+
+        @JavascriptInterface
+        public void showInterstitialAd() {
             runOnUiThread(() -> {
                 if (!isTrustedOrigin()) {
                     notifyWebsite("onInterstitialClosed");
@@ -269,16 +267,22 @@ public class MainActivity extends AppCompatActivity implements IUnityAdsInitiali
                     notifyUnityFailed("No interstitial ad ready yet.");
                 }
             });
-            return true;
         }
-        return false;
-    }
 
-    private boolean isTrustedOrigin() {
-        String currentUrl = webView.getUrl();
-        return currentUrl != null &&
-            (currentUrl.startsWith(WEBSITE_URL) ||
-                currentUrl.startsWith(DEV_WEBSITE_URL));
+        @JavascriptInterface
+        public void onLevelComplete() {
+            showInterstitialAd();
+        }
+
+        @JavascriptInterface
+        public void onGameWin() {
+            showInterstitialAd();
+        }
+
+        @JavascriptInterface
+        public void onGameLose() {
+            showInterstitialAd();
+        }
     }
 
     private class AdBridge {
@@ -319,6 +323,21 @@ public class MainActivity extends AppCompatActivity implements IUnityAdsInitiali
                     notifyUnityFailed("No interstitial ad ready yet.");
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void onLevelComplete() {
+            showInterstitialAd(UNITY_GAME_ID, UNITY_INTERSTITIAL_PLACEMENT_ID);
+        }
+
+        @JavascriptInterface
+        public void onGameWin() {
+            showInterstitialAd(UNITY_GAME_ID, UNITY_INTERSTITIAL_PLACEMENT_ID);
+        }
+
+        @JavascriptInterface
+        public void onGameLose() {
+            showInterstitialAd(UNITY_GAME_ID, UNITY_INTERSTITIAL_PLACEMENT_ID);
         }
     }
 

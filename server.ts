@@ -132,8 +132,9 @@ async function startServer() {
         process.env.VITE_UNITY_INTERSTITIAL_PLACEMENT_ID || 'BP_Interstitial_Android',
       rewardedPlacementId:
         process.env.VITE_UNITY_REWARDED_PLACEMENT_ID || 'BP_Rewarded_Android',
-      rewardedLink: 'go:rewarded',
-      interstitialLink: 'go:interstitial',
+      triggerMode: 'js-bridge',
+      jsBridgeRewarded: 'window.AppCreator24.showRewardedAd()',
+      jsBridgeAndroidFallback: `window.Android.showRewardedAd('${process.env.VITE_UNITY_GAME_ID || '800556992'}', '${process.env.VITE_UNITY_REWARDED_PLACEMENT_ID || 'BP_Rewarded_Android'}')`,
       webUrl:
         process.env.APP_URL ||
         'https://ais-pre-tcho5swsoemmd2erwggycr-463682444278.asia-east1.run.app',

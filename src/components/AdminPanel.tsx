@@ -700,7 +700,7 @@ export function AdminPanel() {
                       AppCreator24 &amp; Unity Ads
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Copy these values into your AppCreator24 dashboard under Web section and Ads &rarr; Unity Ads.
+                      Configure Unity Ads under AppCreator24 &rarr; Ads &rarr; Unity Ads and trigger ads via the WebView JavaScript bridge instead of custom URL schemes.
                     </p>
                   </div>
                 </div>
@@ -729,14 +729,14 @@ export function AdminPanel() {
                         value: UNITY_ADS_CONFIG.rewardedPlacementId,
                       },
                       {
-                        key: 'ac24-go-rewarded',
-                        label: 'AppCreator24 Rewarded Link',
-                        value: UNITY_ADS_CONFIG.appCreator24RewardedLink,
+                        key: 'ac24-js-rewarded',
+                        label: 'Recommended JS Bridge (Rewarded)',
+                        value: 'window.AppCreator24.showRewardedAd()',
                       },
                       {
-                        key: 'ac24-go-interstitial',
-                        label: 'AppCreator24 Interstitial Link',
-                        value: UNITY_ADS_CONFIG.appCreator24InterstitialLink,
+                        key: 'android-js-rewarded',
+                        label: 'Android JS Bridge (Rewarded)',
+                        value: `window.Android.showRewardedAd('${UNITY_ADS_CONFIG.gameId}', '${UNITY_ADS_CONFIG.rewardedPlacementId}')`,
                       },
                     ] as const
                   ).map(({ key, label, value }) => (

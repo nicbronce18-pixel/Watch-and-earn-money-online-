@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Home as HomeIcon,
@@ -25,8 +25,12 @@ import { WatchAdsModal } from './components/WatchAdsModal';
 import { useBlueVault } from './hooks/useBlueVault';
 import { useExchangeRates } from './hooks/useExchangeRates';
 import {
+  detectUnityAdsRuntime,
+  registerUnityGameEventHooks,
   shouldShowInterstitial,
   tryShowUnityInterstitialAd,
+  tryShowUnityRewardedAd,
+  type UnityRewardedResult,
 } from './lib/unityAds';
 import { isAdminRoute } from './lib/adminStats';
 import { DEFAULT_AVATAR_URL, SPONSORED_ADS } from './lib/constants';
@@ -65,6 +69,7 @@ function BlueVaultApp() {
   const [rewardedAdIndex, setRewardedAdIndex] = useState(0);
   const [completedRewardedCount, setCompletedRewardedCount] = useState(0);
   const [lastInterstitialAtMs, setLastInterstitialAtMs] = useState(0);
+  const pendingAdPromiseRef = useRef<Promise<UnityRewardedResult> | null>(null);
   const [supportOpen, setSupportOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [editingCountry, setEditingCountry] = useState(false);
@@ -156,6 +161,11 @@ function BlueVaultApp() {
     };
   }, [account.balance, activeCurrencyCode, activeCountryCode]);
 
+  // Register global Unity Ads hooks for level_complete, game_win, and game_lose
+  useEffect(() => {
+    return registerUnityGameEventHooks();
+  }, []);
+
   const notifications = useMemo(
     () => buildNotifications(transactions, withdrawals, formatCoins),
     [transactions, withdrawals]
@@ -231,14 +241,26 @@ function BlueVaultApp() {
     }
   };
 
+  const handleWatchAdsClick = useCallback(() => {
+    const runtime = detectUnityAdsRuntime();
+    if (runtime !== 'web') {
+      // Trigger window.AppCreator24.showRewardedAd() (or window.Android JS bridge)
+      // synchronously inside the button click user gesture without custom URL schemes.
+      pendingAdPromiseRef.current = tryShowUnityRewardedAd();
+    } else {
+      pendingAdPromiseRef.current = null;
+    }
+    setWatchAdsOpen(true);
+  }, []);
+
   const executeAdTransition = useCallback((action: 'home' | 'next') => {
     if (action === 'next') {
       setRewardedAdIndex((prev) => (prev + 1) % SPONSORED_ADS.length);
-      setWatchAdsOpen(true);
+      handleWatchAdsClick();
     } else {
       setWatchAdsOpen(false);
     }
-  }, []);
+  }, [handleWatchAdsClick]);
 
   const handleRewardClaimed = useCallback(() => {
     setCompletedRewardedCount((prev) => prev + 1);
@@ -405,7 +427,7 @@ function BlueVaultApp() {
             <div className="w-full shrink-0 flex items-center justify-center pb-2">
               <button
                 type="button"
-                onClick={() => setWatchAdsOpen(true)}
+                onClick={handleWatchAdsClick}
                 className="watch-ads-orb-halo group relative p-4 [@media(max-height:720px)]:p-3 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/85"
               >
                 <span className="watch-ads-orb relative w-[208px] h-[208px] [@media(max-height:720px)]:w-[162px] [@media(max-height:720px)]:h-[162px] rounded-full flex flex-col items-center justify-center gap-3 [@media(max-height:720px)]:gap-2 overflow-hidden text-white">
@@ -524,6 +546,7 @@ function BlueVaultApp() {
         currencyCode={activeCurrencyCode}
         rates={rates}
         adIndex={rewardedAdIndex}
+        pendingAdPromiseRef={pendingAdPromiseRef}
         onClose={() => setWatchAdsOpen(false)}
         onNextAd={() =>
           setRewardedAdIndex((prev) => (prev + 1) % SPONSORED_ADS.length)
