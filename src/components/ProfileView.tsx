@@ -22,6 +22,7 @@ import {
   LegalDocumentModal,
   PhotoPickerModal,
 } from './ProfileModals';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface ProfileViewProps {
   account: WalletAccount;
@@ -247,6 +248,8 @@ export function ProfileView({
         {authError && <p className="text-xs text-rose-300">{authError}</p>}
         {logoutMessage && <p className="text-xs text-sky-300">{logoutMessage}</p>}
       </section>
+
+      <PWAInstallButton variant="card" />
 
       {/* Compact Stats Strip */}
       <section className="grid grid-cols-3 gap-2.5">

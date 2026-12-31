@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Watch and earn money online</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #081c44;
+      background: linear-gradient(180deg, #dceeff 0%, #eaf4ff 48%, #c9e3ff 100%);
+      overflow: hidden;
+    }
+    .app {
+      position: relative;
+      height: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 10% 8%, rgba(59, 130, 246, 0.30), transparent 42%),
+        radial-gradient(circle at 92% 18%, rgba(56, 189, 248, 0.36), transparent 44%),
+        radial-gradient(circle at 12% 86%, rgba(96, 165, 250, 0.32), transparent 48%),
+        linear-gradient(180deg, #e7f3ff 0%, #f1f7ff 50%, #d4e8ff 100%);
+    }
+    .topbar {
+      height: 58px;
+      padding: 0 16px;
+      padding-top: env(safe-area-inset-top);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .avatar-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 2px solid #fff;
+      background: linear-gradient(135deg, #2563eb, #38bdf8);
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
+    }
+    .icon-btn {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.65);
+      color: #1b5cd6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+    }
+    .badge {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #2563eb;
+      border: 1.5px solid #fff;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .badge.show { display: flex; }
+
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 16px 96px;
+      display: flex;
+      flex-direction: column;
+    }
+    .view { display: none; flex-direction: column; flex: 1; }
+    .view.active { display: flex; }
+
+    .greeting-sub {
+      margin: 8px 0 2px;
+      font-size: 14px;
+      font-weight: 600;
+      color: rgba(20, 50, 102, 0.88);
+    }
+    .greeting-name {
+      margin: 0 0 14px;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #081c44;
+    }
+
+    .glass-card {
+      position: relative;
+      border-radius: 24px;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 95% 0%, rgba(37, 99, 235, 0.28), transparent 45%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.90) 0%, rgba(226, 240, 255, 0.78) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 18px 40px rgba(27, 92, 214, 0.16);
+      overflow: hidden;
+    }
+    .card-chip-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .chip {
+      width: 40px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid rgba(100, 116, 139, 0.3);
+      background: linear-gradient(135deg, #f8fafc, #dbeafe);
+    }
+    .card-label {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: #48658f;
+    }
+    .balance-row {
+      margin: 6px 0 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .balance-value {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: #081c44;
+    }
+    .rate-text {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: #1d4ed8;
+    }
+    .card-footer {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(59, 130, 246, 0.14);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    .holder-name {
+      margin: 2px 0 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: #081c44;
+    }
+    .brand-circles {
+      position: relative;
+      width: 44px;
+      height: 26px;
+    }
+    .circle-red, .circle-amber {
+      position: absolute;
+      top: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+    }
+    .circle-red { left: 0; background: #ef4444; }
+    .circle-amber { right: 0; background: rgba(245, 158, 11, 0.92); }
+
+    .spacer { flex: 1; min-height: 16px; }
+    .orb-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 10px;
+    }
+    .orb-halo {
+      padding: 14px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 20px 44px rgba(27, 92, 214, 0.24);
+      cursor: pointer;
+    }
+    .orb-halo:disabled { opacity: 0.72; cursor: not-allowed; }
+    .orb {
+      width: 204px;
+      height: 204px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 22%, #7cc4ff 0%, #2563eb 58%, #0ea5e9 100%);
+      border: 2px solid rgba(255, 255, 255, 0.78);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: inset 0 8px 18px rgba(255, 255, 255, 0.45);
+      transition: transform 0.12s ease;
+    }
+    .orb-halo:active .orb { transform: scale(0.96); }
+    .play-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .orb-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .orb-reward {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    #adStatus {
+      margin: 0;
+      min-height: 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: center;
+      color: #143266;
+    }
+    #adStatus.success { color: #047857; }
+    #adStatus.error { color: #b91c1c; }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 24px rgba(27, 92, 214, 0.1);
+    }
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #081c44;
+    }
+    .method-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .method-btn {
+      padding: 9px 6px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .method-btn.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
+    }
+    .field {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 14px;
+      margin-bottom: 10px;
+      color: #081c44;
+    }
+    .primary-btn {
+      width: 100%;
+      height: 46px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .preset-btn {
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 13px;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-title { font-weight: 700; color: #081c44; }
+    .list-sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+    .list-amt { font-weight: 800; font-variant-numeric: tabular-nums; color: #047857; }
+    .list-amt.out { color: #b45309; }
+
+    .dock-wrap {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 20;
+    }
+    .dock {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 12px 30px rgba(27, 92, 214, 0.16);
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: #547199;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 8px 4px;
+      border-radius: 999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      color: #1d4ed8;
+      background: rgba(37, 99, 235, 0.1);
+    }
+    .toast {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(8, 28, 68, 0.92);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      z-index: 50;
+      white-space: nowrap;
+    }
+    .toast.show { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="rewardToast" class="toast" role="status" aria-live="polite">
+      <svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="15" fill="#fbbf24" stroke="#f59e0b" stroke-width="2" />
+        <polygon points="10,12 22,12 25,16 16,24 7,16" fill="#fef08a" stroke="#d97706" stroke-width="1.2" />
+      </svg>
+      <span id="rewardToastText">+10 Coins added</span>
+    </div>
+
+    <header class="topbar">
+      <button id="profileTopBtn" class="avatar-btn" type="button" aria-label="Open profile">AM</button>
+      <button id="notifBtn" class="icon-btn" type="button" aria-label="Notifications">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        <span id="unreadBadge" class="badge">0</span>
+      </button>
+    </header>
+
+    <main class="main">
+      <!-- HOME VIEW -->
+      <section id="view-home" class="view active">
+        <p class="greeting-sub">Welcome to BlueVault,</p>
+        <h1 class="greeting-name"><span id="welcomeName">Arjun Mehta</span> &#128075;</h1>
+
+        <div class="glass-card">
+          <div class="card-chip-row">
+            <div class="chip" aria-hidden="true"></div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round">
+              <path d="M6 8a8 8 0 0 1 0 8" />
+              <path d="M10 5a12 12 0 0 1 0 14" />
+              <path d="M14 3a16 16 0 0 1 0 18" />
+            </svg>
+          </div>
+          <p class="card-label">Available Coins</p>
+          <div class="balance-row">
+            <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+              <circle cx="16" cy="16" r="15" fill="#fbbf24" stroke="#f59e0b" stroke-width="2" />
+              <circle cx="16" cy="16" r="11.5" fill="#f59e0b" opacity="0.25" />
+              <polygon points="10,12 22,12 25,16 16,24 7,16" fill="#fef08a" stroke="#d97706" stroke-width="1.2" />
+            </svg>
+            <span id="homeCoins" class="balance-value">0 Coins</span>
+          </div>
+          <p id="homeInr" class="rate-text">100 Coins = &#8377;1 &middot; &approx; &#8377;0.00</p>
+
+          <div class="card-footer">
+            <div>
+              <p class="card-label">Card Holder</p>
+              <p id="cardHolderName" class="holder-name">Arjun Mehta</p>
+            </div>
+            <div class="brand-circles" aria-hidden="true">
+              <span class="circle-red"></span>
+              <span class="circle-amber"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="spacer"></div>
+
+        <div class="orb-wrap">
+          <button id="watchAdsBtn" class="orb-halo" type="button" aria-label="Watch Ad to earn 10 Coins">
+            <span class="orb">
+              <span class="play-circle" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="#ffffff" style="margin-left:3px;">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+              </span>
+              <span class="orb-title">Watch Ad</span>
+              <span class="orb-reward">
+                <svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true">
+                  <circle cx="16" cy="16" r="15" fill="#fbbf24" stroke="#f59e0b" stroke-width="2" />
+                  <polygon points="10,12 22,12 25,16 16,24 7,16" fill="#fef08a" stroke="#d97706" stroke-width="1.2" />
+                </svg>
+                +10 Coins
+              </span>
+            </span>
+          </button>
+          <p id="adStatus" role="status" aria-live="polite">Tap Watch Ad to earn +10 Coins.</p>
+        </div>
+      </section>
+
+      <!-- WALLET VIEW -->
+      <section id="view-wallet" class="view">
+        <div class="panel">
+          <h2>Wallet Balance</h2>
+          <p id="walletCoins" class="balance-value" style="font-size:28px;margin:4px 0;">0 Coins</p>
+          <p id="walletInr" class="rate-text">100 Coins = &#8377;1 &middot; &approx; &#8377;0.00</p>
+        </div>
+
+        <div class="panel">
+          <h2>Withdraw (Min 10,000 Coins &middot; 5% Fee)</h2>
+          <div class="method-tabs">
+            <button class="method-btn active" type="button" data-method="UPI">UPI</button>
+            <button class="method-btn" type="button" data-method="Bank Transfer">Bank</button>
+            <button class="method-btn" type="button" data-method="PayPal">PayPal</button>
+          </div>
+          <div class="preset-row">
+            <button class="preset-btn" type="button" data-coins="10000">10,000</button>
+            <button class="preset-btn" type="button" data-coins="20000">20,000</button>
+            <button class="preset-btn" type="button" data-coins="50000">50,000</button>
+          </div>
+          <input id="withdrawAmount" class="field" type="number" min="10000" step="100" placeholder="Coins to withdraw (min 10,000)" />
+          <input id="withdrawDest" class="field" type="text" placeholder="UPI ID (e.g. name@upi)" />
+          <button id="withdrawBtn" class="primary-btn" type="button">Request Withdrawal</button>
+          <p id="withdrawMsg" class="list-sub" style="margin-top:8px;"></p>
+        </div>
+
+        <div class="panel">
+          <h2>Recent History</h2>
+          <div id="historyList"></div>
+        </div>
+      </section>
+
+      <!-- PROFILE VIEW -->
+      <section id="view-profile" class="view">
+        <div class="panel">
+          <h2>Profile Settings</h2>
+          <p class="list-sub" style="margin-bottom:8px;">Display Name</p>
+          <input id="nameInput" class="field" type="text" maxlength="40" placeholder="Enter your name" />
+          <button id="saveNameBtn" class="primary-btn" type="button">Save Name</button>
+        </div>
+        <div class="panel">
+          <h2>Stats</h2>
+          <div class="list-item">
+            <span class="list-title">Ads Watched</span>
+            <span id="statAds" class="list-amt">0</span>
+          </div>
+          <div class="list-item">
+            <span class="list-title">Total Earned</span>
+            <span id="statEarned" class="list-amt">0 Coins</span>
+          </div>
+          <div class="list-item">
+            <span class="list-title">Unity Placement</span>
+            <span class="list-sub">800556992 &middot; BP_Rewarded_Android</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="dock-wrap" aria-label="Primary navigation">
+      <div class="dock">
+        <button class="nav-btn active" type="button" data-tab="home">Home</button>
+        <button class="nav-btn" type="button" data-tab="wallet">Wallet</button>
+        <button class="nav-btn" type="button" data-tab="profile">Profile</button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "bluevault_ac24_state_v1";
+      const UNITY_CONFIG = {
+        appName: "Watch and earn money online",
+        packageName: "com.earningapp.app",
+        gameId: "800556992",
+        admobAppId: "ca-app-pub-6289088671754250~6217043961",
+        rewardedPlacementId: "BP_Rewarded_Android",
+        interstitialPlacementId: "BP_Interstitial_Android",
+        rewardCoins: 10,
+        minWithdrawCoins: 10000,
+        feeRate: 0.05,
+        adTimeoutMs: 90000,
+        dedupWindowMs: 1500
+      };
+
+      const defaultState = {
+        name: "Arjun Mehta",
+        coins: 0,
+        totalEarnedCoins: 0,
+        adsWatched: 0,
+        unread: 0,
+        history: []
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return Object.assign({}, defaultState, { history: [] });
+          const parsed = JSON.parse(raw);
+          return {
+            name: typeof parsed.name === "string" && parsed.name.trim() ? parsed.name.trim() : defaultState.name,
+            coins: Number.isFinite(Number(parsed.coins)) && Number(parsed.coins) >= 0 ? Math.floor(Number(parsed.coins)) : 0,
+            totalEarnedCoins: Number.isFinite(Number(parsed.totalEarnedCoins)) && Number(parsed.totalEarnedCoins) >= 0 ? Math.floor(Number(parsed.totalEarnedCoins)) : 0,
+            adsWatched: Number.isFinite(Number(parsed.adsWatched)) && Number(parsed.adsWatched) >= 0 ? Math.floor(Number(parsed.adsWatched)) : 0,
+            unread: Number.isFinite(Number(parsed.unread)) && Number(parsed.unread) >= 0 ? Math.floor(Number(parsed.unread)) : 0,
+            history: Array.isArray(parsed.history) ? parsed.history.slice(0, 30) : []
+          };
+        } catch (e) {
+          return Object.assign({}, defaultState, { history: [] });
+        }
+      }
+
+      let state = loadState();
+      let selectedMethod = "UPI";
+      let isAdBusy = false;
+      let activeSessionId = 0;
+      let rewardedSessionId = 0;
+      let lastCreditedAt = 0;
+      let adTimeoutHandle = null;
+      let toastTimer = null;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota errors
+        }
+      }
+
+      function formatCoins(val) {
+        return Math.floor(val).toLocaleString() + " Coins";
+      }
+
+      function formatInrFromCoins(val) {
+        return "\u20B9" + (val / 100).toFixed(2);
+      }
+
+      function initials(name) {
+        const parts = name.trim().split(/\s+/).filter(Boolean);
+        return ((parts[0] || "A")[0] + (parts[1] ? parts[1][0] : "")).toUpperCase();
+      }
+
+      function setStatus(msg, type) {
+        const el = document.getElementById("adStatus");
+        el.textContent = msg;
+        el.className = type || "";
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById("rewardToast");
+        document.getElementById("rewardToastText").textContent = msg;
+        toast.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove("show");
+        }, 3000);
+      }
+
+      function renderHistory() {
+        const container = document.getElementById("historyList");
+        while (container.firstChild) container.removeChild(container.firstChild);
+        if (!state.history.length) {
+          const empty = document.createElement("p");
+          empty.className = "list-sub";
+          empty.textContent = "No transactions yet. Watch an ad to earn +10 Coins.";
+          container.appendChild(empty);
+          return;
+        }
+        state.history.forEach(function (item) {
+          const row = document.createElement("div");
+          row.className = "list-item";
+          const left = document.createElement("div");
+          const title = document.createElement("div");
+          title.className = "list-title";
+          title.textContent = item.title;
+          const sub = document.createElement("div");
+          sub.className = "list-sub";
+          sub.textContent = item.meta;
+          left.appendChild(title);
+          left.appendChild(sub);
+
+          const amt = document.createElement("div");
+          amt.className = "list-amt" + (item.out ? " out" : "");
+          amt.textContent = (item.out ? "-" : "+") + formatCoins(item.coins);
+
+          row.appendChild(left);
+          row.appendChild(amt);
+          container.appendChild(row);
+        });
+      }
+
+      function render() {
+        document.getElementById("welcomeName").textContent = state.name;
+        document.getElementById("cardHolderName").textContent = state.name;
+        document.getElementById("profileTopBtn").textContent = initials(state.name);
+        document.getElementById("nameInput").value = state.name;
+
+        const coinsText = formatCoins(state.coins);
+        const inrText = "100 Coins = \u20B91 \u00B7 \u2248 " + formatInrFromCoins(state.coins);
+        document.getElementById("homeCoins").textContent = coinsText;
+        document.getElementById("homeInr").textContent = inrText;
+        document.getElementById("walletCoins").textContent = coinsText;
+        document.getElementById("walletInr").textContent = inrText;
+        document.getElementById("statAds").textContent = String(state.adsWatched);
+        document.getElementById("statEarned").textContent = formatCoins(state.totalEarnedCoins);
+
+        const badge = document.getElementById("unreadBadge");
+        if (state.unread > 0) {
+          badge.textContent = state.unread > 9 ? "9+" : String(state.unread);
+          badge.classList.add("show");
+        } else {
+          badge.classList.remove("show");
+        }
+
+        renderHistory();
+      }
+
+      function resetAdBusy() {
+        isAdBusy = false;
+        document.getElementById("watchAdsBtn").disabled = false;
+        if (adTimeoutHandle) {
+          clearTimeout(adTimeoutHandle);
+          adTimeoutHandle = null;
+        }
+      }
+
+      function awardCoins() {
+        const now = Date.now();
+        // Prevent double-crediting within the same ad session or rapid duplicate callbacks
+        if (isAdBusy && rewardedSessionId === activeSessionId) {
+          return;
+        }
+        if (now - lastCreditedAt < UNITY_CONFIG.dedupWindowMs) {
+          return;
+        }
+        lastCreditedAt = now;
+        if (isAdBusy) {
+          rewardedSessionId = activeSessionId;
+        }
+
+        state.coins += UNITY_CONFIG.rewardCoins;
+        state.totalEarnedCoins += UNITY_CONFIG.rewardCoins;
+        state.adsWatched += 1;
+        state.unread += 1;
+        state.history.unshift({
+          title: "Rewarded Video Ad",
+          meta: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " \u00B7 Unity Ads",
+          coins: UNITY_CONFIG.rewardCoins,
+          out: false
+        });
+        state.history = state.history.slice(0, 30);
+        saveState();
+        resetAdBusy();
+        render();
+        setStatus("Ad completed! +" + UNITY_CONFIG.rewardCoins + " Coins added.", "success");
+        showToast("+" + UNITY_CONFIG.rewardCoins + " Coins added to your balance");
+      }
+
+      function triggerUnityAd() {
+        if (isAdBusy) return;
+        isAdBusy = true;
+        activeSessionId += 1;
+        document.getElementById("watchAdsBtn").disabled = true;
+        setStatus("Loading Unity Ad...");
+
+        if (adTimeoutHandle) clearTimeout(adTimeoutHandle);
+        adTimeoutHandle = setTimeout(function () {
+          if (!isAdBusy) return;
+          resetAdBusy();
+          setStatus("Ad timed out. Please try again.", "error");
+        }, UNITY_CONFIG.adTimeoutMs);
+
+        try {
+          // 1. Direct AppCreator24 JS bridge (Rewarded Video)
+          if (window.AppCreator24 && typeof window.AppCreator24.showRewardedAd === "function") {
+            setStatus("Opening rewarded ad...");
+            window.AppCreator24.showRewardedAd();
+            return;
+          }
+
+          // 2. Android JS bridge (Rewarded Video)
+          if (window.Android && typeof window.Android.showRewardedAd === "function") {
+            setStatus("Opening rewarded ad...");
+            window.Android.showRewardedAd(
+              UNITY_CONFIG.gameId,
+              UNITY_CONFIG.rewardedPlacementId
+            );
+            return;
+          }
+
+          // 3. Fallback: AppCreator24 Interstitial bridge (no coin credit)
+          if (window.AppCreator24 && typeof window.AppCreator24.showInterstitialAd === "function") {
+            setStatus("Opening ad...");
+            window.AppCreator24.showInterstitialAd();
+            return;
+          }
+
+          // 4. Fallback: Android Interstitial bridge (no coin credit)
+          if (window.Android && typeof window.Android.showInterstitialAd === "function") {
+            setStatus("Opening ad...");
+            window.Android.showInterstitialAd(
+              UNITY_CONFIG.gameId,
+              UNITY_CONFIG.interstitialPlacementId
+            );
+            return;
+          }
+
+          resetAdBusy();
+          setStatus("Native Unity Ads bridge not detected in this WebView.", "error");
+        } catch (err) {
+          resetAdBusy();
+          setStatus("Could not open ad: " + (err && err.message ? err.message : "Unknown error"), "error");
+        }
+      }
+
+      // Global callbacks invoked by native Android / AppCreator24 wrapper
+      window.onRewardGranted = function () {
+        awardCoins();
+      };
+
+      window.onUnityAdCompleted = function (placementId) {
+        if (placementId === UNITY_CONFIG.rewardedPlacementId) {
+          awardCoins();
+        } else {
+          resetAdBusy();
+          setStatus("Ad closed.");
+        }
+      };
+
+      window.onAdDismissed = function () {
+        if (!isAdBusy) return;
+        resetAdBusy();
+        setStatus("Ad skipped before completion. No coins added.");
+      };
+
+      window.onAdUnavailable = function () {
+        if (!isAdBusy) return;
+        resetAdBusy();
+        setStatus("No ad ready right now. Try again shortly.", "error");
+      };
+
+      window.onUnityAdFailed = function (errorMessage) {
+        if (!isAdBusy) return;
+        resetAdBusy();
+        setStatus("Ad unavailable: " + (errorMessage || "Try again later."), "error");
+      };
+
+      function switchTab(tab) {
+        document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+        document.querySelectorAll(".nav-btn").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+        });
+        document.getElementById("view-" + tab).classList.add("active");
+      }
+
+      document.getElementById("watchAdsBtn").addEventListener("click", triggerUnityAd);
+      document.getElementById("profileTopBtn").addEventListener("click", function () { switchTab("profile"); });
+      document.getElementById("notifBtn").addEventListener("click", function () {
+        state.unread = 0;
+        saveState();
+        render();
+        switchTab("wallet");
+      });
+
+      document.querySelectorAll(".nav-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          switchTab(btn.getAttribute("data-tab"));
+        });
+      });
+
+      document.querySelectorAll(".method-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selectedMethod = btn.getAttribute("data-method");
+          document.querySelectorAll(".method-btn").forEach(function (b) {
+            b.classList.toggle("active", b === btn);
+          });
+          const destInput = document.getElementById("withdrawDest");
+          destInput.placeholder =
+            selectedMethod === "UPI"
+              ? "UPI ID (e.g. name@upi)"
+              : selectedMethod === "PayPal"
+                ? "PayPal email address"
+                : "Account number & IFSC";
+        });
+      });
+
+      document.querySelectorAll(".preset-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.getElementById("withdrawAmount").value = btn.getAttribute("data-coins");
+        });
+      });
+
+      document.getElementById("withdrawBtn").addEventListener("click", function () {
+        const msg = document.getElementById("withdrawMsg");
+        const coinsReq = Math.floor(Number(document.getElementById("withdrawAmount").value));
+        const dest = document.getElementById("withdrawDest").value.trim();
+
+        if (!Number.isFinite(coinsReq) || coinsReq < UNITY_CONFIG.minWithdrawCoins) {
+          msg.textContent = "Minimum withdrawal is 10,000 Coins (\u20B9100).";
+          return;
+        }
+        if (coinsReq > state.coins) {
+          msg.textContent = "Insufficient coin balance.";
+          return;
+        }
+        if (!dest) {
+          msg.textContent = "Please enter your " + selectedMethod + " details.";
+          return;
+        }
+
+        const netCoins = Math.floor(coinsReq * (1 - UNITY_CONFIG.feeRate));
+        state.coins -= coinsReq;
+        state.history.unshift({
+          title: selectedMethod + " Withdrawal",
+          meta: dest + " \u00B7 Net " + formatInrFromCoins(netCoins) + " \u00B7 Pending",
+          coins: coinsReq,
+          out: true
+        });
+        state.history = state.history.slice(0, 30);
+        saveState();
+        render();
+        document.getElementById("withdrawAmount").value = "";
+        msg.textContent = "Withdrawal requested (" + formatInrFromCoins(netCoins) + " after 5% fee).";
+      });
+
+      document.getElementById("saveNameBtn").addEventListener("click", function () {
+        const nextName = document.getElementById("nameInput").value.trim();
+        if (!nextName) return;
+        state.name = nextName.slice(0, 40);
+        saveState();
+        render();
+        showToast("Name updated");
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

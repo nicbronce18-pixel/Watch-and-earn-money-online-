@@ -2,16 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   detectUnityAdsRuntime,
-  registerUnityGameEventHooks,
+  registerGlobalRewardCallback,
+  requestUnityRewardedPreload,
   shouldShowInterstitial,
-  triggerUnityAdForGameEvent,
   tryShowUnityInterstitialAd,
   tryShowUnityRewardedAd,
   UNITY_ADS_CONFIG,
 } from './unityAds.ts';
 
 test('UNITY_ADS_CONFIG defines configured Unity Game ID and BP Android placements', () => {
+  assert.equal(UNITY_ADS_CONFIG.appName, 'Watch and earn money online');
+  assert.equal(UNITY_ADS_CONFIG.packageName, 'com.earningapp.app');
   assert.equal(UNITY_ADS_CONFIG.gameId, '800556992');
+  assert.equal(UNITY_ADS_CONFIG.admobAppId, 'ca-app-pub-6289088671754250~6217043961');
   assert.equal(UNITY_ADS_CONFIG.rewardedPlacementId, 'BP_Rewarded_Android');
   assert.equal(
     UNITY_ADS_CONFIG.interstitialPlacementId,
@@ -163,7 +166,7 @@ test('Unity Ads bridge passes gameId and placementId and handles legacy + onUnit
   const schemeResult = await tryShowUnityRewardedAd(appCreatorWin, 1000, 20);
   assert.equal(schemeResult.handled, false);
   assert.equal(schemeResult.earned, false);
-  assert.match(schemeResult.error || '', /Native Unity Ads bridge/i);
+  assert.match(schemeResult.error || '', /No rewarded ad ready yet/i);
   assert.equal(appCreatorWin.location.href, 'https://example.com');
 
   let ac24CalledSync = false;
@@ -193,6 +196,30 @@ test('Unity Ads bridge passes gameId and placementId and handles legacy + onUnit
   assert.equal(androidCalledWhenAc24Present, false);
   assert.deepEqual(await ac24Promise, { handled: true, earned: true });
 
+  let ac24InterstitialFallback = false;
+  const ac24InterstitialOnlyWin: {
+    AppCreator24: { showInterstitialAd: () => void };
+    onUnityAdCompleted?: (placementId?: string) => void;
+  } = {
+    AppCreator24: {
+      showInterstitialAd() {
+        ac24InterstitialFallback = true;
+        setTimeout(
+          () =>
+            ac24InterstitialOnlyWin.onUnityAdCompleted?.(
+              'BP_Interstitial_Android'
+            ),
+          5
+        );
+      },
+    },
+  };
+  assert.deepEqual(await tryShowUnityRewardedAd(ac24InterstitialOnlyWin, 1000), {
+    handled: true,
+    earned: false,
+  });
+  assert.equal(ac24InterstitialFallback, true);
+
   const interstitialWin: {
     Android: { showInterstitialAd: (g?: string, p?: string) => void };
     onInterstitialClosed?: () => void;
@@ -206,90 +233,104 @@ test('Unity Ads bridge passes gameId and placementId and handles legacy + onUnit
   assert.equal(await tryShowUnityInterstitialAd(interstitialWin, 1000), true);
 });
 
-test('Unity Ads runs on level_complete, game_win, and game_lose via hooks and same-origin messages', async () => {
-  const calls: string[] = [];
-  const listeners = new Map<string, Array<(event: unknown) => void>>();
-
-  const mockWin: {
-    AppCreator24: { showInterstitialAd: () => void };
-    location: { origin: string };
-    addEventListener: (type: string, fn: (event: unknown) => void) => void;
-    removeEventListener: (type: string, fn: (event: unknown) => void) => void;
+test('registerGlobalRewardCallback credits once per rewarded completion and ignores interstitials', () => {
+  const earned: Array<string | undefined> = [];
+  const win: {
+    onRewardGranted?: () => void;
     onUnityAdCompleted?: (placementId?: string) => void;
-    onLevelComplete?: () => Promise<boolean>;
-    onGameWin?: () => Promise<boolean>;
-    onGameLose?: () => Promise<boolean>;
-  } = {
-    AppCreator24: {
-      showInterstitialAd() {
-        calls.push('interstitial');
-        setTimeout(
-          () => mockWin.onUnityAdCompleted?.('BP_Interstitial_Android'),
-          5
-        );
-      },
-    },
-    location: { origin: 'https://bluevault.example' },
-    addEventListener(type, fn) {
-      const list = listeners.get(type) ?? [];
-      list.push(fn);
-      listeners.set(type, list);
-    },
-    removeEventListener(type, fn) {
-      const list = listeners.get(type) ?? [];
-      listeners.set(
-        type,
-        list.filter((item) => item !== fn)
-      );
-    },
-  };
+  } = {};
 
-  const cleanup = registerUnityGameEventHooks(mockWin);
+  const cleanup = registerGlobalRewardCallback((p) => earned.push(p), win, 1000);
 
-  assert.equal(await mockWin.onLevelComplete?.(), true);
-  assert.equal(await mockWin.onGameWin?.(), true);
-  assert.equal(await mockWin.onGameLose?.(), true);
-  assert.equal(calls.length, 3);
+  // Interstitial must never credit coins
+  win.onUnityAdCompleted?.('BP_Interstitial_Android');
+  assert.equal(earned.length, 0);
 
-  // Cross-origin postMessage must be ignored
-  for (const fn of listeners.get('message') ?? []) {
-    fn({ origin: 'https://untrusted.example', data: { type: 'game_win' } });
-  }
-  await new Promise((r) => setTimeout(r, 20));
-  assert.equal(calls.length, 3);
-
-  // Same-origin postMessage triggers Unity Ad
-  for (const fn of listeners.get('message') ?? []) {
-    fn({ origin: 'https://bluevault.example', data: { type: 'level_complete' } });
-  }
-  await new Promise((r) => setTimeout(r, 25));
-  assert.equal(calls.length, 4);
-
-  // Fallback to rewarded bridge if only showRewardedAd is present
-  let rewardedFallbackCalled = false;
-  const rewardedOnlyWin: {
-    AppCreator24: { showRewardedAd: () => void };
-    onUnityAdCompleted?: (placementId?: string) => void;
-  } = {
-    AppCreator24: {
-      showRewardedAd() {
-        rewardedFallbackCalled = true;
-        setTimeout(
-          () => rewardedOnlyWin.onUnityAdCompleted?.('BP_Rewarded_Android'),
-          5
-        );
-      },
-    },
-  };
-  assert.equal(
-    await triggerUnityAdForGameEvent('game_lose', rewardedOnlyWin, 1000),
-    true
-  );
-  assert.equal(rewardedFallbackCalled, true);
+  // Back-to-back onRewardGranted + onUnityAdCompleted(rewarded) must credit ONCE
+  win.onRewardGranted?.();
+  win.onUnityAdCompleted?.('BP_Rewarded_Android');
+  assert.deepEqual(earned, ['BP_Rewarded_Android']);
 
   cleanup();
-  assert.equal(mockWin.onLevelComplete, undefined);
-  assert.equal(mockWin.onGameWin, undefined);
-  assert.equal(mockWin.onGameLose, undefined);
+  assert.equal(win.onRewardGranted, undefined);
+  assert.equal(win.onUnityAdCompleted, undefined);
 });
+
+test('requestUnityRewardedPreload initializes and preloads native bridges', () => {
+  const events: string[] = [];
+  const win = {
+    Android: {
+      initializeUnityAds: (g?: string, t?: boolean) =>
+        events.push(`init:${g}:${t}`),
+      loadRewardedAd: (p?: string) => events.push(`load:${p}`),
+    },
+    AndroidAds: {
+      loadRewardedAd: (p?: string) => events.push(`ads-load:${p}`),
+    },
+  };
+
+  assert.equal(requestUnityRewardedPreload(win), true);
+  assert.deepEqual(events, [
+    'init:800556992:false',
+    'load:BP_Rewarded_Android',
+    'ads-load:BP_Rewarded_Android',
+  ]);
+  assert.equal(requestUnityRewardedPreload({}), false);
+});
+
+test('AndroidAds bridge is detected and invoked for rewarded ads', async () => {
+  const adsWin: {
+    AndroidAds: { showRewardedAd: (p?: string) => void };
+    onRewardGranted?: () => void;
+  } = {
+    AndroidAds: {
+      showRewardedAd(p) {
+        assert.equal(p, 'BP_Rewarded_Android');
+        setTimeout(() => adsWin.onRewardGranted?.(), 5);
+      },
+    },
+  };
+  assert.equal(detectUnityAdsRuntime(adsWin), 'android-bridge');
+  assert.deepEqual(await tryShowUnityRewardedAd(adsWin, 1000), {
+    handled: true,
+    earned: true,
+  });
+});
+
+test('skipped/dismissed ads never grant rewards, and Rewarded_Android fallback grants on completion', async () => {
+  const skippedWin: {
+    Android: { showRewardedAd: () => void };
+    onAdDismissed?: () => void;
+  } = {
+    Android: {
+      showRewardedAd() {
+        setTimeout(() => skippedWin.onAdDismissed?.(), 5);
+      },
+    },
+  };
+  assert.deepEqual(await tryShowUnityRewardedAd(skippedWin, 1000), {
+    handled: true,
+    earned: false,
+  });
+
+  const fallbackCompletedWin: {
+    Android: { showRewardedAd: () => void };
+    onUnityAdCompleted?: (placementId?: string) => void;
+  } = {
+    Android: {
+      showRewardedAd() {
+        setTimeout(
+          () => fallbackCompletedWin.onUnityAdCompleted?.('Rewarded_Android'),
+          5
+        );
+      },
+    },
+  };
+  assert.deepEqual(await tryShowUnityRewardedAd(fallbackCompletedWin, 1000), {
+    handled: true,
+    earned: true,
+  });
+});
+
+
 

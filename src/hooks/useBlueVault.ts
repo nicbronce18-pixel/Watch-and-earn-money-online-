@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
   signOut,
@@ -16,6 +17,7 @@ import {
   onSnapshot,
   query,
   serverTimestamp,
+  setDoc,
   Timestamp,
   updateDoc,
   where,
@@ -35,6 +37,7 @@ import {
   type LeaderboardItem,
   type SponsoredAd,
 } from '../lib/constants';
+import { getGoogleAuthErrorInfo } from '../lib/authErrors';
 import {
   calculateWithdrawalBreakdown,
   generateCardLast4,
@@ -63,6 +66,12 @@ import {
   isSupportedCountryCode,
   isSupportedCurrencyCode,
 } from '../lib/regions';
+import {
+  computeReferralRewardInr,
+  normalizeReferralCode,
+  validateReferralCodeInput,
+  type ReferralEntry,
+} from '../lib/referrals';
 
 export interface WalletAccount {
   uid: string;
@@ -82,11 +91,22 @@ export interface WalletAccount {
   bankName: string;
   countryCode: string;
   currencyCode: string;
+  accountStatus?: 'ACTIVE' | 'BLOCKED';
+  referredByCode?: string;
+  referredByUid?: string;
+  referralCount?: number;
+  referralEarnings?: number;
+  lastReferralId?: string;
 }
 
 export interface WalletTransactionItem {
   id: string;
-  type: 'ad_reward' | 'withdrawal_upi' | 'withdrawal_bank' | 'withdrawal_paypal';
+  type:
+    | 'ad_reward'
+    | 'referral_bonus'
+    | 'withdrawal_upi'
+    | 'withdrawal_bank'
+    | 'withdrawal_paypal';
   amount: number;
   title: string;
   destination: string;
@@ -133,6 +153,7 @@ interface GuestState {
   transactions: WalletTransactionItem[];
   tickets: SupportTicketItem[];
   withdrawals: WithdrawalRequestItem[];
+  referrals: ReferralEntry[];
 }
 
 function getInitialGuestState(): GuestState {
@@ -156,10 +177,29 @@ function getInitialGuestState(): GuestState {
               typeof parsed.account.currencyCode === 'string'
                 ? parsed.account.currencyCode
                 : '',
+            referredByCode:
+              typeof parsed.account.referredByCode === 'string'
+                ? parsed.account.referredByCode
+                : '',
+            referredByUid:
+              typeof parsed.account.referredByUid === 'string'
+                ? parsed.account.referredByUid
+                : '',
+            referralCount: Number.isFinite(parsed.account.referralCount)
+              ? Math.max(0, Math.floor(Number(parsed.account.referralCount)))
+              : 0,
+            referralEarnings: Number.isFinite(parsed.account.referralEarnings)
+              ? Number(parsed.account.referralEarnings)
+              : 0,
+            lastReferralId:
+              typeof parsed.account.lastReferralId === 'string'
+                ? parsed.account.lastReferralId
+                : '',
           },
           transactions: parsed.transactions,
           tickets: Array.isArray(parsed.tickets) ? parsed.tickets : [],
           withdrawals: Array.isArray(parsed.withdrawals) ? parsed.withdrawals : [],
+          referrals: Array.isArray(parsed.referrals) ? parsed.referrals : [],
         };
       }
     }
@@ -185,10 +225,16 @@ function getInitialGuestState(): GuestState {
       bankName: '',
       countryCode: '',
       currencyCode: '',
+      referredByCode: '',
+      referredByUid: '',
+      referralCount: 0,
+      referralEarnings: 0,
+      lastReferralId: '',
     },
     transactions: [],
     tickets: [],
     withdrawals: [],
+    referrals: [],
   };
 }
 
@@ -233,6 +279,7 @@ export function useBlueVault() {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const authInFlightRef = useRef(false);
 
   const [guestState, setGuestState] = useState<GuestState>(getInitialGuestState);
   const [cloudAccount, setCloudAccount] = useState<WalletAccount | null>(null);
@@ -244,6 +291,7 @@ export function useBlueVault() {
     WithdrawalRequestItem[]
   >([]);
   const [cloudLeaderboard, setCloudLeaderboard] = useState<LeaderboardItem[]>([]);
+  const [cloudReferrals, setCloudReferrals] = useState<ReferralEntry[]>([]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [localAvatarOverride, setLocalAvatarOverride] = useState<string | null>(null);
 
@@ -261,6 +309,12 @@ export function useBlueVault() {
 
   // Auth listener
   useEffect(() => {
+    getRedirectResult(auth).catch((err) => {
+      const info = getGoogleAuthErrorInfo(err);
+      if (!info.silent) {
+        setAuthError(info.message);
+      }
+    });
     const unsub = onAuthStateChanged(auth, (u) => {
       setAuthUser(u);
       setAuthReady(true);
@@ -277,6 +331,7 @@ export function useBlueVault() {
       setCloudAccountLoaded(false);
       setCloudTransactions([]);
       setCloudTickets([]);
+      setCloudReferrals([]);
       return;
     }
     setCloudAccountLoaded(false);
@@ -319,6 +374,11 @@ export function useBlueVault() {
             bankName: '',
             countryCode: '',
             currencyCode: '',
+            referredByCode: '',
+            referredByUid: '',
+            referralCount: 0,
+            referralEarnings: 0,
+            lastReferralId: '',
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
@@ -331,12 +391,18 @@ export function useBlueVault() {
             isPublic: true,
             updatedAt: serverTimestamp(),
           });
+          batch.set(doc(db, 'referralCodes', referralCode), {
+            code: referralCode,
+            uid: currentUid,
+            displayName,
+            createdAt: serverTimestamp(),
+          });
           await batch.commit();
         } else {
+          const d = snap.data();
           const lbRef = doc(db, 'leaderboard', currentUid);
           const lbSnap = await getDoc(lbRef);
           if (!lbSnap.exists()) {
-            const d = snap.data();
             const batch = writeBatch(db);
             batch.set(lbRef, {
               uid: currentUid,
@@ -351,6 +417,24 @@ export function useBlueVault() {
               updatedAt: serverTimestamp(),
             });
             await batch.commit();
+          }
+
+          const existingCode = normalizeReferralCode(
+            String(d.referralCode || generateReferralCode(currentUid))
+          );
+          if (existingCode.length >= 4 && existingCode.length <= 16) {
+            const refCodeRef = doc(db, 'referralCodes', existingCode);
+            const refCodeSnap = await getDoc(refCodeRef);
+            if (!refCodeSnap.exists()) {
+              await setDoc(refCodeRef, {
+                code: existingCode,
+                uid: currentUid,
+                displayName: String(
+                  d.displayName || authUser?.displayName || 'BlueVault Member'
+                ).slice(0, MAX_DISPLAY_NAME),
+                createdAt: serverTimestamp(),
+              });
+            }
           }
         }
       } catch (error) {
@@ -383,6 +467,15 @@ export function useBlueVault() {
             bankName: String(d.bankName || ''),
             countryCode: typeof d.countryCode === 'string' ? d.countryCode : '',
             currencyCode: typeof d.currencyCode === 'string' ? d.currencyCode : '',
+            accountStatus: d.accountStatus === 'BLOCKED' ? 'BLOCKED' : 'ACTIVE',
+            referredByCode:
+              typeof d.referredByCode === 'string' ? d.referredByCode : '',
+            referredByUid:
+              typeof d.referredByUid === 'string' ? d.referredByUid : '',
+            referralCount: Math.max(0, Math.floor(Number(d.referralCount || 0))),
+            referralEarnings: Number(d.referralEarnings || 0),
+            lastReferralId:
+              typeof d.lastReferralId === 'string' ? d.lastReferralId : '',
           });
           setCloudAccountLoaded(true);
         }
@@ -450,11 +543,52 @@ export function useBlueVault() {
       }
     );
 
+    const referralsPath = 'referrals';
+    const referralsQuery = query(
+      collection(db, referralsPath),
+      where('referrerUid', '==', uid),
+      limit(30)
+    );
+    const unsubReferrals = onSnapshot(
+      referralsQuery,
+      (snap) => {
+        const items: ReferralEntry[] = snap.docs
+          .map((docSnap) => {
+            const d = docSnap.data();
+            return {
+              id: docSnap.id,
+              refereeUid: String(d.refereeUid || docSnap.id),
+              refereeName: String(d.refereeName || 'BlueVault Member'),
+              referrerUid: String(d.referrerUid || uid),
+              referrerCode: String(d.referrerCode || ''),
+              referrerRewardCoins: Math.max(
+                0,
+                Math.floor(Number(d.referrerRewardCoins || 0))
+              ),
+              refereeRewardCoins: Math.max(
+                0,
+                Math.floor(Number(d.refereeRewardCoins || 0))
+              ),
+              referrerRewardInr: Number(d.referrerRewardInr || 0),
+              refereeRewardInr: Number(d.refereeRewardInr || 0),
+              referrerClaimed: Boolean(d.referrerClaimed),
+              createdAtMs: toMillis(d.createdAt),
+            };
+          })
+          .sort((a, b) => b.createdAtMs - a.createdAtMs);
+        setCloudReferrals(items);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, referralsPath);
+      }
+    );
+
     return () => {
       cancelled = true;
       unsubUser();
       unsubTx();
       unsubTickets();
+      unsubReferrals();
     };
   }, [authReady, uid, authUser]);
 
@@ -603,6 +737,7 @@ export function useBlueVault() {
   const transactions = uid ? cloudTransactions : guestState.transactions;
   const tickets = uid ? cloudTickets : guestState.tickets;
   const withdrawals = uid ? cloudWithdrawals : guestState.withdrawals;
+  const referrals = uid ? cloudReferrals : guestState.referrals;
   const adminWithdrawals = uid ? cloudAdminWithdrawals : guestState.withdrawals;
   const canUseAdminPanel = !uid || isCloudAdmin;
 
@@ -636,17 +771,19 @@ export function useBlueVault() {
   })();
 
   const signInWithGoogle = useCallback(async () => {
+    if (authInFlightRef.current) return;
+    authInFlightRef.current = true;
     setAuthBusy(true);
     setAuthError(null);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : 'Unable to sign in with Google.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError(msg);
+      const info = getGoogleAuthErrorInfo(err);
+      if (!info.silent) {
+        setAuthError(info.message);
       }
     } finally {
+      authInFlightRef.current = false;
       setAuthBusy(false);
     }
   }, []);
@@ -1346,6 +1483,253 @@ export function useBlueVault() {
     [uid, cloudAccount, saveGuestState]
   );
 
+  const redeemReferralCode = useCallback(
+    async (
+      rawCode: string,
+      referrerRewardCoins: number,
+      refereeRewardCoins: number,
+      coinsPerInr: number
+    ): Promise<{
+      ok: boolean;
+      error?: string;
+      rewardCoins?: number;
+      rewardInr?: number;
+    }> => {
+      const validationError = validateReferralCodeInput(
+        rawCode,
+        account.referralCode,
+        account.referredByCode
+      );
+      if (validationError) {
+        return { ok: false, error: validationError };
+      }
+
+      const cleanCode = normalizeReferralCode(rawCode);
+      const referrerReward = computeReferralRewardInr(
+        referrerRewardCoins,
+        coinsPerInr
+      );
+      const refereeReward = computeReferralRewardInr(
+        refereeRewardCoins,
+        coinsPerInr
+      );
+
+      if (!uid || !cloudAccount) {
+        const now = Date.now();
+        saveGuestState((prev) => ({
+          ...prev,
+          account: {
+            ...prev.account,
+            balance: Number((prev.account.balance + refereeReward.inr).toFixed(2)),
+            totalEarned: Number(
+              (prev.account.totalEarned + refereeReward.inr).toFixed(2)
+            ),
+            referredByCode: cleanCode,
+            referredByUid: 'guest-referrer',
+          },
+          transactions: [
+            {
+              id: `guest-ref-${now}`,
+              type: 'referral_bonus' as const,
+              amount: refereeReward.inr,
+              title: `Referral Bonus (${cleanCode})`,
+              destination: 'BlueVault Card',
+              status: 'completed' as const,
+              createdAtMs: now,
+            },
+            ...prev.transactions,
+          ].slice(0, 30),
+        }));
+        return {
+          ok: true,
+          rewardCoins: refereeReward.coins,
+          rewardInr: refereeReward.inr,
+        };
+      }
+
+      const codePath = `referralCodes/${cleanCode}`;
+      try {
+        const codeSnap = await getDoc(doc(db, 'referralCodes', cleanCode));
+        if (!codeSnap.exists()) {
+          return {
+            ok: false,
+            error: 'Referral code not found. Please check and try again.',
+          };
+        }
+        const codeData = codeSnap.data();
+        const referrerUid = String(codeData.uid || '');
+        if (!referrerUid) {
+          return { ok: false, error: 'Referral code is invalid.' };
+        }
+        if (referrerUid === uid) {
+          return { ok: false, error: 'You cannot use your own referral code.' };
+        }
+
+        const nextBalance = Number(
+          (cloudAccount.balance + refereeReward.inr).toFixed(2)
+        );
+        const nextTotal = Number(
+          (cloudAccount.totalEarned + refereeReward.inr).toFixed(2)
+        );
+
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'referrals', uid), {
+          refereeUid: uid,
+          refereeName: (cloudAccount.displayName || 'BlueVault Member').slice(
+            0,
+            MAX_DISPLAY_NAME
+          ),
+          referrerUid,
+          referrerCode: cleanCode,
+          referrerRewardCoins: referrerReward.coins,
+          refereeRewardCoins: refereeReward.coins,
+          referrerRewardInr: referrerReward.inr,
+          refereeRewardInr: refereeReward.inr,
+          referrerClaimed: false,
+          createdAt: serverTimestamp(),
+        });
+        batch.update(doc(db, 'users', uid), {
+          balance: nextBalance,
+          totalEarned: nextTotal,
+          referredByCode: cleanCode,
+          referredByUid: referrerUid,
+          updatedAt: serverTimestamp(),
+        });
+        batch.set(doc(collection(db, 'users', uid, 'transactions')), {
+          uid,
+          type: 'referral_bonus',
+          amount: refereeReward.inr,
+          title: `Referral Bonus (${cleanCode})`.slice(0, 120),
+          destination: 'BlueVault Card',
+          status: 'completed',
+          createdAt: serverTimestamp(),
+        });
+        await batch.commit();
+        return {
+          ok: true,
+          rewardCoins: refereeReward.coins,
+          rewardInr: refereeReward.inr,
+        };
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : 'Unable to apply referral code.';
+        if (message.includes('already') || message.includes('permission')) {
+          return {
+            ok: false,
+            error: 'Referral code could not be applied (may already be claimed).',
+          };
+        }
+        handleFirestoreError(error, OperationType.WRITE, codePath);
+      }
+    },
+    [uid, cloudAccount, account.referralCode, account.referredByCode, saveGuestState]
+  );
+
+  const claimReferralBonus = useCallback(
+    async (
+      referral: ReferralEntry
+    ): Promise<{
+      ok: boolean;
+      error?: string;
+      rewardCoins?: number;
+      rewardInr?: number;
+    }> => {
+      if (referral.referrerClaimed) {
+        return { ok: false, error: 'This referral bonus is already claimed.' };
+      }
+
+      if (!uid || !cloudAccount) {
+        const now = Date.now();
+        saveGuestState((prev) => ({
+          ...prev,
+          account: {
+            ...prev.account,
+            balance: Number(
+              (prev.account.balance + referral.referrerRewardInr).toFixed(2)
+            ),
+            totalEarned: Number(
+              (prev.account.totalEarned + referral.referrerRewardInr).toFixed(2)
+            ),
+            referralCount: (prev.account.referralCount || 0) + 1,
+            referralEarnings: Number(
+              (
+                (prev.account.referralEarnings || 0) + referral.referrerRewardInr
+              ).toFixed(2)
+            ),
+            lastReferralId: referral.refereeUid,
+          },
+          referrals: prev.referrals.map((item) =>
+            item.id === referral.id ? { ...item, referrerClaimed: true } : item
+          ),
+          transactions: [
+            {
+              id: `guest-ref-claim-${now}`,
+              type: 'referral_bonus' as const,
+              amount: referral.referrerRewardInr,
+              title: `Invite Bonus · ${referral.refereeName}`.slice(0, 120),
+              destination: 'BlueVault Card',
+              status: 'completed' as const,
+              createdAtMs: now,
+            },
+            ...prev.transactions,
+          ].slice(0, 30),
+        }));
+        return {
+          ok: true,
+          rewardCoins: referral.referrerRewardCoins,
+          rewardInr: referral.referrerRewardInr,
+        };
+      }
+
+      const refPath = `referrals/${referral.refereeUid}`;
+      try {
+        const nextBalance = Number(
+          (cloudAccount.balance + referral.referrerRewardInr).toFixed(2)
+        );
+        const nextTotal = Number(
+          (cloudAccount.totalEarned + referral.referrerRewardInr).toFixed(2)
+        );
+        const nextCount = Math.max(0, Math.floor(cloudAccount.referralCount || 0)) + 1;
+        const nextRefEarnings = Number(
+          (
+            (cloudAccount.referralEarnings || 0) + referral.referrerRewardInr
+          ).toFixed(2)
+        );
+
+        const batch = writeBatch(db);
+        batch.update(doc(db, 'referrals', referral.refereeUid), {
+          referrerClaimed: true,
+        });
+        batch.update(doc(db, 'users', uid), {
+          balance: nextBalance,
+          totalEarned: nextTotal,
+          referralCount: nextCount,
+          referralEarnings: nextRefEarnings,
+          lastReferralId: referral.refereeUid,
+          updatedAt: serverTimestamp(),
+        });
+        batch.set(doc(collection(db, 'users', uid, 'transactions')), {
+          uid,
+          type: 'referral_bonus',
+          amount: referral.referrerRewardInr,
+          title: `Invite Bonus · ${referral.refereeName}`.slice(0, 120),
+          destination: 'BlueVault Card',
+          status: 'completed',
+          createdAt: serverTimestamp(),
+        });
+        await batch.commit();
+        return {
+          ok: true,
+          rewardCoins: referral.referrerRewardCoins,
+          rewardInr: referral.referrerRewardInr,
+        };
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, refPath);
+      }
+    },
+    [uid, cloudAccount, saveGuestState]
+  );
+
   return {
     authReady,
     accountLoaded: !uid || cloudAccountLoaded,
@@ -1359,6 +1743,7 @@ export function useBlueVault() {
     transactions,
     tickets,
     withdrawals,
+    referrals,
     adminWithdrawals,
     leaderboard,
     leaderboardLoading,
@@ -1378,5 +1763,7 @@ export function useBlueVault() {
     updateProfilePhoto,
     submitSupportTicket,
     refreshLeaderboard,
+    redeemReferralCode,
+    claimReferralBonus,
   };
 }

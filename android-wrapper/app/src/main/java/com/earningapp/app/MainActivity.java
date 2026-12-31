@@ -1,7 +1,9 @@
-package com.example.bluerewards;
+package com.earningapp.app;
 
 import android.annotation.SuppressLint;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -22,12 +24,15 @@ public class MainActivity extends AppCompatActivity implements IUnityAdsInitiali
 
     private static final String UNITY_TAG = "UNITY_ADS";
 
-    // Unity Ads configuration (also used when connecting via AppCreator24)
+    // Unity Ads & AdMob configuration (also used when connecting via AppCreator24)
     // Set UNITY_TEST_MODE = true only while running internal test builds.
     private static final String UNITY_GAME_ID = "800556992";
+    private static final String ADMOB_APP_ID = "ca-app-pub-6289088671754250~6217043961";
     private static final boolean UNITY_TEST_MODE = false;
     private static final String UNITY_REWARDED_PLACEMENT_ID = "BP_Rewarded_Android";
+    private static final String UNITY_REWARDED_FALLBACK_PLACEMENT_ID = "Rewarded_Android";
     private static final String UNITY_INTERSTITIAL_PLACEMENT_ID = "BP_Interstitial_Android";
+    private static final int MAX_REWARDED_RETRIES = 3;
 
     private static final String WEBSITE_URL =
         "https://ais-pre-tcho5swsoemmd2erwggycr-463682444278.asia-east1.run.app";
@@ -35,8 +40,12 @@ public class MainActivity extends AppCompatActivity implements IUnityAdsInitiali
         "https://ais-dev-tcho5swsoemmd2erwggycr-463682444278.asia-east1.run.app";
 
     private WebView webView;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private boolean unityRewardedReady = false;
     private boolean unityInterstitialReady = false;
+    private boolean rewardedLoading = false;
+    private int rewardedRetryAttempt = 0;
+    private String activeRewardedPlacementId = UNITY_REWARDED_PLACEMENT_ID;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -86,20 +95,53 @@ public class MainActivity extends AppCompatActivity implements IUnityAdsInitiali
         Log.e(UNITY_TAG, "Unity Ads initialization failed [" + error + "]: " + message);
     }
 
+    private void ensureUnityInitialized() {
+        if (isUnityConfigured() && UnityAds.isSupported() && !UnityAds.isInitialized()) {
+            UnityAds.initialize(getApplicationContext(), UNITY_GAME_ID, UNITY_TEST_MODE, this);
+        }
+    }
+
     private void loadUnityRewardedAd() {
-        if (!UnityAds.isInitialized()) return;
-        UnityAds.load(UNITY_REWARDED_PLACEMENT_ID, new UnityAdsLoadOptions(), new IUnityAdsLoadListener() {
+        loadUnityRewardedAd(activeRewardedPlacementId);
+    }
+
+    private void loadUnityRewardedAd(String placementId) {
+        if (!UnityAds.isInitialized()) {
+            ensureUnityInitialized();
+            return;
+        }
+        if (rewardedLoading) return;
+        rewardedLoading = true;
+
+        UnityAds.load(placementId, new UnityAdsLoadOptions(), new IUnityAdsLoadListener() {
             @Override
-            public void onUnityAdsAdLoaded(String placementId) {
+            public void onUnityAdsAdLoaded(String loadedPlacementId) {
+                rewardedLoading = false;
+                rewardedRetryAttempt = 0;
+                activeRewardedPlacementId = loadedPlacementId;
                 unityRewardedReady = true;
-                Log.d(UNITY_TAG, "Unity rewarded ad ready: " + placementId);
+                Log.d(UNITY_TAG, "Unity rewarded ad ready: " + loadedPlacementId);
                 notifyWebsite("onAdReady");
             }
 
             @Override
-            public void onUnityAdsFailedToLoad(String placementId, UnityAds.UnityAdsLoadError error, String message) {
+            public void onUnityAdsFailedToLoad(String failedPlacementId, UnityAds.UnityAdsLoadError error, String message) {
+                rewardedLoading = false;
                 unityRewardedReady = false;
-                Log.e(UNITY_TAG, "Unity rewarded load failed [" + error + "]: " + message);
+                Log.e(UNITY_TAG, "Unity rewarded load failed [" + failedPlacementId + " / " + error + "]: " + message);
+
+                // Fallback to Unity's default Rewarded_Android placement if BP_Rewarded_Android is missing
+                if (UNITY_REWARDED_PLACEMENT_ID.equals(failedPlacementId)) {
+                    activeRewardedPlacementId = UNITY_REWARDED_FALLBACK_PLACEMENT_ID;
+                    loadUnityRewardedAd(UNITY_REWARDED_FALLBACK_PLACEMENT_ID);
+                    return;
+                }
+
+                if (rewardedRetryAttempt < MAX_REWARDED_RETRIES) {
+                    rewardedRetryAttempt += 1;
+                    long delayMs = 2000L * rewardedRetryAttempt;
+                    mainHandler.postDelayed(() -> loadUnityRewardedAd(UNITY_REWARDED_PLACEMENT_ID), delayMs);
+                }
             }
         });
     }
@@ -126,7 +168,7 @@ public class MainActivity extends AppCompatActivity implements IUnityAdsInitiali
             return false;
         }
         unityRewardedReady = false;
-        UnityAds.show(this, UNITY_REWARDED_PLACEMENT_ID, new UnityAdsShowOptions(), new IUnityAdsShowListener() {
+        UnityAds.show(this, activeRewardedPlacementId, new UnityAdsShowOptions(), new IUnityAdsShowListener() {
             @Override
             public void onUnityAdsShowFailure(String placementId, UnityAds.UnityAdsShowError error, String message) {
                 Log.e(UNITY_TAG, "Unity rewarded show failed [" + error + "]: " + message);
@@ -268,24 +310,46 @@ public class MainActivity extends AppCompatActivity implements IUnityAdsInitiali
                 }
             });
         }
-
-        @JavascriptInterface
-        public void onLevelComplete() {
-            showInterstitialAd();
-        }
-
-        @JavascriptInterface
-        public void onGameWin() {
-            showInterstitialAd();
-        }
-
-        @JavascriptInterface
-        public void onGameLose() {
-            showInterstitialAd();
-        }
     }
 
     private class AdBridge {
+
+        @JavascriptInterface
+        public void initializeUnityAds(String gameId, boolean testMode) {
+            runOnUiThread(() -> {
+                if (!isTrustedOrigin()) return;
+                String targetGameId = (gameId != null && !gameId.trim().isEmpty())
+                    ? gameId.trim()
+                    : UNITY_GAME_ID;
+                if (UnityAds.isSupported() && !UnityAds.isInitialized()) {
+                    UnityAds.initialize(getApplicationContext(), targetGameId, testMode, MainActivity.this);
+                } else if (UnityAds.isInitialized() && !unityRewardedReady) {
+                    loadUnityRewardedAd();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void loadRewardedAd(String placementId) {
+            runOnUiThread(() -> {
+                if (!isTrustedOrigin()) return;
+                rewardedRetryAttempt = 0;
+                if (!UnityAds.isInitialized()) {
+                    ensureUnityInitialized();
+                    return;
+                }
+                if (placementId != null && !placementId.trim().isEmpty()) {
+                    loadUnityRewardedAd(placementId.trim());
+                } else {
+                    loadUnityRewardedAd();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean isRewardedAdReady() {
+            return UnityAds.isInitialized() && unityRewardedReady;
+        }
 
         @JavascriptInterface
         public void showRewardedAd(String gameId, String placementId) {
@@ -297,11 +361,14 @@ public class MainActivity extends AppCompatActivity implements IUnityAdsInitiali
                 }
 
                 if (!showUnityRewardedIfReady()) {
-                    if (UnityAds.isInitialized()) {
+                    if (!UnityAds.isInitialized()) {
+                        ensureUnityInitialized();
+                    } else {
+                        rewardedRetryAttempt = 0;
                         loadUnityRewardedAd();
                     }
                     notifyWebsite("onAdUnavailable");
-                    notifyUnityFailed("No rewarded ad ready yet.");
+                    notifyUnityFailed("No rewarded ad ready yet. Please tap Retry Ad in a few seconds.");
                 }
             });
         }
@@ -323,21 +390,6 @@ public class MainActivity extends AppCompatActivity implements IUnityAdsInitiali
                     notifyUnityFailed("No interstitial ad ready yet.");
                 }
             });
-        }
-
-        @JavascriptInterface
-        public void onLevelComplete() {
-            showInterstitialAd(UNITY_GAME_ID, UNITY_INTERSTITIAL_PLACEMENT_ID);
-        }
-
-        @JavascriptInterface
-        public void onGameWin() {
-            showInterstitialAd(UNITY_GAME_ID, UNITY_INTERSTITIAL_PLACEMENT_ID);
-        }
-
-        @JavascriptInterface
-        public void onGameLose() {
-            showInterstitialAd(UNITY_GAME_ID, UNITY_INTERSTITIAL_PLACEMENT_ID);
         }
     }
 

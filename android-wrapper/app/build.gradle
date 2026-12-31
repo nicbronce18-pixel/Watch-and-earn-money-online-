@@ -2,12 +2,22 @@ plugins {
     id 'com.android.application'
 }
 
+// Apply google-services plugin automatically once app/google-services.json
+// includes a client entry matching applicationId "com.earningapp.app".
+// (WebView Firebase Auth & Firestore already run cleanly via the hosted web app.)
+def gsFile = file('google-services.json')
+if (gsFile.exists() && gsFile.text.contains('"com.earningapp.app"')) {
+    apply plugin: 'com.google.gms.google-services'
+} else {
+    logger.lifecycle('Skipping google-services plugin: app/google-services.json does not yet list com.earningapp.app')
+}
+
 android {
-    namespace 'com.example.bluerewards'
+    namespace 'com.earningapp.app'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.example.bluerewards'
+        applicationId 'com.earningapp.app'
         minSdk 24
         targetSdk 35
         versionCode 1
@@ -22,17 +32,16 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
     }
-}
-
-repositories {
-    google()
-    mavenCentral()
 }
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'com.unity3d.ads:unity-ads:4.22.0'
+    implementation 'com.google.android.gms:play-services-ads:23.6.0'
+    implementation platform('com.google.firebase:firebase-bom:33.10.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore'
 }

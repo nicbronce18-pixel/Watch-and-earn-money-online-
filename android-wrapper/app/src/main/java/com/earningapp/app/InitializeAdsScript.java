@@ -1,4 +1,4 @@
-package com.example.bluerewards;
+package com.earningapp.app;
 
 import android.content.Context;
 import android.util.Log;
@@ -7,7 +7,7 @@ import com.unity3d.ads.IUnityAdsInitializationListener;
 import com.unity3d.ads.UnityAds;
 
 /**
- * Clean Unity Ads initialization helper for com.example.bluerewards.
+ * Clean Unity Ads initialization helper for com.earningapp.app.
  * Replaces the sample com.unity3d.ads.example.R import so it compiles cleanly
  * inside your Android Studio project.
  *

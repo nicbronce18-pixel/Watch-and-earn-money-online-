@@ -202,7 +202,7 @@ export function formatHistoryTimestamp(ms: number): string {
 }
 
 export function formatDisplayTxnId(
-  kind: 'bank' | 'upi' | 'paypal' | 'ad_reward',
+  kind: 'bank' | 'upi' | 'paypal' | 'ad_reward' | 'referral_bonus',
   id: string,
   utrNumber?: string
 ): string {
@@ -213,7 +213,8 @@ export function formatDisplayTxnId(
     cleanId.startsWith('BANK') ||
     cleanId.startsWith('UPI') ||
     cleanId.startsWith('PAYPAL') ||
-    cleanId.startsWith('EARN')
+    cleanId.startsWith('EARN') ||
+    cleanId.startsWith('REF')
   ) {
     return cleanId.slice(0, 14);
   }
@@ -225,7 +226,9 @@ export function formatDisplayTxnId(
         ? 'UPI'
         : kind === 'paypal'
           ? 'PAYPAL'
-          : 'EARN';
+          : kind === 'referral_bonus'
+            ? 'REF'
+            : 'EARN';
   return `${prefix}${digits}`;
 }
 

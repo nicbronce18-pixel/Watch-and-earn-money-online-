@@ -20,4 +20,7 @@
 9. **Immutable Field Tampering**: Updating `createdAt`, `uid`, `cardLast4`, or `referralCode` -> Denied by action `affectedKeys().hasOnly(...)` and immutability checks.
 10. **Client-Forged Timestamp**: Creating a transaction with `createdAt: Timestamp(2020-01-01)` instead of `request.time` -> Denied by `data.createdAt == request.time`.
 11. **Transaction History Tampering**: Attempting to `update` or `delete` `/users/{uid}/transactions/{txId}` -> Denied by `allow update, delete: if false`.
-12. **Path ID Poisoning / Blanket Leaderboard Scrape**: Using a 200-char junk document ID or listing private `/users` collection -> Denied by `isValidId()` and `allow list: if false` on `/users`.
+12. **Path ID Poisoning / Blanket Leaderboard Scrape**: Using a 200-char junk document ID or listing private `/users` collection -> Denied by `isValidId()` and `allow list: if isAdmin()` on `/users`.
+13. **Admin-Only Config & Catalog Integrity**: `/appConfig/global`, `/banners`, `/customOffers`, `/paymentMethods`, and `/notifications` reject all non-admin writes and block `javascript:`/`data:` URLs via regex.
+14. **Self-Unblock / Account Standing Tampering**: Non-admin users attempting to modify `accountStatus` on `/users/{uid}` -> Denied by owner action `affectedKeys().hasOnly(...)` allowlists.
+

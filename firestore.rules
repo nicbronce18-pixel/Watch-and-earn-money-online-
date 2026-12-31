@@ -71,6 +71,14 @@ service cloud.firestore {
       return val is string && val.size() <= 3 && val.matches('^$|^[A-Z]{3}$');
     }
 
+    function isValidOptionalHttpUrl(val, maxLen) {
+      return val is string && val.size() <= maxLen && val.matches('^$|^https?://\\S+$');
+    }
+
+    function isValidRequiredHttpUrl(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen && val.matches('^https?://\\S+$');
+    }
+
     // -------------------------------------------------------------------------
     // Entity Validation Blueprints (Called on BOTH create and update)
     // -------------------------------------------------------------------------
@@ -111,6 +119,16 @@ service cloud.firestore {
         'bankName',
         'countryCode',
         'currencyCode',
+        'accountStatus',
+        'referredByCode',
+        'referredByUid',
+        'referralCount',
+        'referralEarnings',
+        'lastReferralId',
+        'coins',
+        'adsWatchedToday',
+        'lastResetDate',
+        'recentEarnings',
         'createdAt',
         'updatedAt'
       ])
@@ -151,8 +169,37 @@ service cloud.firestore {
       && data.bankName.size() <= 80
       && (!('countryCode' in data) || isValidCountryCode(data.countryCode))
       && (!('currencyCode' in data) || isValidCurrencyCode(data.currencyCode))
+      && (!('accountStatus' in data) || (data.accountStatus is string && data.accountStatus in ['ACTIVE', 'BLOCKED']))
+      && (!('referredByCode' in data) || (data.referredByCode is string && data.referredByCode.size() <= 16 && data.referredByCode.matches('^$|^[A-Z0-9]{4,16}$')))
+      && (!('referredByUid' in data) || (data.referredByUid is string && data.referredByUid.size() <= 128 && data.referredByUid.matches('^$|^[a-zA-Z0-9_\\-]+$')))
+      && (!('referralCount' in data) || (data.referralCount is int && data.referralCount >= 0 && data.referralCount <= 1000000))
+      && (!('referralEarnings' in data) || (data.referralEarnings is number && data.referralEarnings >= 0 && data.referralEarnings <= 10000000))
+      && (!('lastReferralId' in data) || (data.lastReferralId is string && data.lastReferralId.size() <= 128 && data.lastReferralId.matches('^$|^[a-zA-Z0-9_\\-]+$')))
+      && (!('coins' in data) || (data.coins is int && data.coins >= 0 && data.coins <= 10000000))
+      && (!('adsWatchedToday' in data) || (data.adsWatchedToday is int && data.adsWatchedToday >= 0 && data.adsWatchedToday <= 24))
+      && (!('lastResetDate' in data) || (data.lastResetDate is string && data.lastResetDate.size() == 10 && data.lastResetDate.matches('^\\d{4}-\\d{2}-\\d{2}$')))
+      && (!('recentEarnings' in data) || (
+        data.recentEarnings is list
+        && data.recentEarnings.size() <= 20
+        && (data.recentEarnings.size() == 0 || isValidRecentEarning(data.recentEarnings[0]))
+        && (data.recentEarnings.size() <= 1 || isValidRecentEarning(data.recentEarnings[data.recentEarnings.size() - 1]))
+      ))
       && data.createdAt is timestamp
       && data.updatedAt is timestamp;
+    }
+
+    function isValidRecentEarning(item) {
+      return item is map
+        && item.keys().hasAll(['coins', 'label', 'timestamp'])
+        && item.keys().hasOnly(['coins', 'label', 'timestamp'])
+        && item.coins is int
+        && item.coins == 10
+        && item.label is string
+        && item.label.size() >= 1
+        && item.label.size() <= 80
+        && item.timestamp is string
+        && item.timestamp.size() >= 10
+        && item.timestamp.size() <= 40;
     }
 
     function isValidTransaction(data, userId) {
@@ -180,11 +227,12 @@ service cloud.firestore {
       && data.uid == request.auth.uid
       && data.uid == userId
       && data.type is string
-      && data.type in ['ad_reward', 'withdrawal_upi', 'withdrawal_bank', 'withdrawal_paypal']
+      && data.type in ['ad_reward', 'referral_bonus', 'withdrawal_upi', 'withdrawal_bank', 'withdrawal_paypal']
       && data.amount is number
       && data.amount > 0
       && data.amount <= 500000
       && (data.type != 'ad_reward' || data.amount <= 100)
+      && (data.type != 'referral_bonus' || data.amount <= 10)
       && data.title is string
       && data.title.size() >= 1
       && data.title.size() <= 120
@@ -336,6 +384,168 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidAppConfig(data) {
+      return data.keys().hasAll([
+        'dailyBonusCoins',
+        'refRewardReferrer',
+        'refRewardReferee',
+        'streakCoins',
+        'spinReward',
+        'spinDailyLimit',
+        'scratchReward',
+        'scratchDailyLimit',
+        'videoReward',
+        'videoDailyLimit',
+        'coinsPerInr',
+        'telegramUrl',
+        'youtubeUrl',
+        'instagramUrl',
+        'allAdsEnabled',
+        'unityAdsEnabled',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'dailyBonusCoins',
+        'refRewardReferrer',
+        'refRewardReferee',
+        'streakCoins',
+        'spinReward',
+        'spinDailyLimit',
+        'scratchReward',
+        'scratchDailyLimit',
+        'videoReward',
+        'videoDailyLimit',
+        'coinsPerInr',
+        'telegramUrl',
+        'youtubeUrl',
+        'instagramUrl',
+        'allAdsEnabled',
+        'unityAdsEnabled',
+        'updatedAt'
+      ])
+      && data.dailyBonusCoins is int && data.dailyBonusCoins >= 0 && data.dailyBonusCoins <= 100000
+      && data.refRewardReferrer is int && data.refRewardReferrer >= 0 && data.refRewardReferrer <= 100000
+      && data.refRewardReferee is int && data.refRewardReferee >= 0 && data.refRewardReferee <= 100000
+      && data.streakCoins is string && data.streakCoins.size() <= 80 && data.streakCoins.matches('^\\d{1,5}(,\\s*\\d{1,5}){6}$')
+      && data.spinReward is int && data.spinReward >= 0 && data.spinReward <= 10000
+      && data.spinDailyLimit is int && data.spinDailyLimit >= 0 && data.spinDailyLimit <= 1000
+      && data.scratchReward is int && data.scratchReward >= 0 && data.scratchReward <= 10000
+      && data.scratchDailyLimit is int && data.scratchDailyLimit >= 0 && data.scratchDailyLimit <= 1000
+      && data.videoReward is int && data.videoReward >= 0 && data.videoReward <= 10000
+      && data.videoDailyLimit is int && data.videoDailyLimit >= 0 && data.videoDailyLimit <= 1000
+      && data.coinsPerInr is int && data.coinsPerInr >= 1 && data.coinsPerInr <= 100000
+      && isValidOptionalHttpUrl(data.telegramUrl, 300)
+      && isValidOptionalHttpUrl(data.youtubeUrl, 300)
+      && isValidOptionalHttpUrl(data.instagramUrl, 300)
+      && data.allAdsEnabled is bool
+      && data.unityAdsEnabled is bool
+      && data.updatedAt is timestamp
+      && data.updatedAt == request.time;
+    }
+
+    function isValidBanner(data) {
+      return data.keys().hasAll(['imageUrl', 'targetLink', 'active', 'createdAt'])
+      && data.keys().hasOnly(['imageUrl', 'targetLink', 'active', 'createdAt'])
+      && isValidRequiredHttpUrl(data.imageUrl, 500)
+      && isValidOptionalHttpUrl(data.targetLink, 500)
+      && data.active is bool
+      && data.createdAt is timestamp;
+    }
+
+    function isValidCustomOffer(data) {
+      return data.keys().hasAll(['title', 'url', 'rewardCoins', 'timerSeconds', 'active', 'createdAt'])
+      && data.keys().hasOnly(['title', 'url', 'rewardCoins', 'timerSeconds', 'active', 'createdAt'])
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+      && isValidRequiredHttpUrl(data.url, 500)
+      && data.rewardCoins is int && data.rewardCoins >= 1 && data.rewardCoins <= 100000
+      && data.timerSeconds is int && data.timerSeconds >= 5 && data.timerSeconds <= 600
+      && data.active is bool
+      && data.createdAt is timestamp;
+    }
+
+    function isValidPaymentMethod(data) {
+      return data.keys().hasAll(['name', 'minWithdrawInr', 'active', 'createdAt'])
+      && data.keys().hasOnly(['name', 'minWithdrawInr', 'active', 'createdAt'])
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+      && data.minWithdrawInr is number && data.minWithdrawInr >= 1 && data.minWithdrawInr <= 500000
+      && data.active is bool
+      && data.createdAt is timestamp;
+    }
+
+    function isValidBroadcastNotification(data) {
+      return data.keys().hasAll(['title', 'body', 'imageUrl', 'createdAt'])
+      && data.keys().hasOnly(['title', 'body', 'imageUrl', 'createdAt'])
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+      && data.body is string && data.body.size() >= 1 && data.body.size() <= 500
+      && isValidOptionalHttpUrl(data.imageUrl, 500)
+      && data.createdAt is timestamp;
+    }
+
+    function isValidReferralCodeDoc(data, code) {
+      return data.keys().hasAll(['code', 'uid', 'displayName', 'createdAt'])
+      && data.keys().hasOnly(['code', 'uid', 'displayName', 'createdAt'])
+      && data.code is string
+      && data.code == code
+      && data.code.size() >= 4
+      && data.code.size() <= 16
+      && data.code.matches('^[A-Z0-9]{4,16}$')
+      && data.uid is string
+      && data.uid.size() >= 1
+      && data.uid.size() <= 128
+      && data.uid == request.auth.uid
+      && data.displayName is string
+      && data.displayName.size() >= 1
+      && data.displayName.size() <= 80
+      && data.createdAt is timestamp;
+    }
+
+    function isValidReferral(data, refereeUid) {
+      return data.keys().hasAll([
+        'refereeUid',
+        'refereeName',
+        'referrerUid',
+        'referrerCode',
+        'referrerRewardCoins',
+        'refereeRewardCoins',
+        'referrerRewardInr',
+        'refereeRewardInr',
+        'referrerClaimed',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'refereeUid',
+        'refereeName',
+        'referrerUid',
+        'referrerCode',
+        'referrerRewardCoins',
+        'refereeRewardCoins',
+        'referrerRewardInr',
+        'refereeRewardInr',
+        'referrerClaimed',
+        'createdAt'
+      ])
+      && data.refereeUid is string
+      && data.refereeUid == refereeUid
+      && data.refereeName is string
+      && data.refereeName.size() >= 1
+      && data.refereeName.size() <= 80
+      && data.referrerUid is string
+      && data.referrerUid.size() >= 1
+      && data.referrerUid.size() <= 128
+      && data.referrerUid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.referrerUid != data.refereeUid
+      && data.referrerCode is string
+      && data.referrerCode.size() >= 4
+      && data.referrerCode.size() <= 16
+      && data.referrerCode.matches('^[A-Z0-9]{4,16}$')
+      && data.referrerRewardCoins is int && data.referrerRewardCoins >= 1 && data.referrerRewardCoins <= 1000
+      && data.refereeRewardCoins is int && data.refereeRewardCoins >= 1 && data.refereeRewardCoins <= 1000
+      && data.referrerRewardInr is number && data.referrerRewardInr > 0 && data.referrerRewardInr <= 10
+      && data.refereeRewardInr is number && data.refereeRewardInr > 0 && data.refereeRewardInr <= 10
+      && data.referrerClaimed is bool
+      && data.createdAt is timestamp;
+    }
+
     // -------------------------------------------------------------------------
     // /users/{userId} — Private User Account, Wallet & Payout Methods (PII)
     // -------------------------------------------------------------------------
@@ -350,6 +560,15 @@ service cloud.firestore {
         && incoming().balance == 0
         && incoming().totalEarned == 0
         && incoming().adsWatched == 0
+        && (!('accountStatus' in incoming()) || incoming().accountStatus == 'ACTIVE')
+        && (!('referredByCode' in incoming()) || incoming().referredByCode == '')
+        && (!('referredByUid' in incoming()) || incoming().referredByUid == '')
+        && (!('referralCount' in incoming()) || incoming().referralCount == 0)
+        && (!('referralEarnings' in incoming()) || incoming().referralEarnings == 0)
+        && (!('lastReferralId' in incoming()) || incoming().lastReferralId == '')
+        && (!('coins' in incoming()) || incoming().coins == 0)
+        && (!('adsWatchedToday' in incoming()) || incoming().adsWatchedToday == 0)
+        && (!('recentEarnings' in incoming()) || (incoming().recentEarnings is list && incoming().recentEarnings.size() == 0))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
@@ -396,14 +615,80 @@ service cloud.firestore {
               ||
               // Action 7: Save or update PayPal payout email
               incoming().diff(existing()).affectedKeys().hasOnly(['paypalEmail', 'updatedAt'])
+              ||
+              // Action 8: Referee redeems a valid referral code once (cross-checked against /referrals/{userId})
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'totalEarned', 'referredByCode', 'referredByUid', 'updatedAt'])
+                && existing().get('referredByCode', '') == ''
+                && incoming().referredByCode != ''
+                && incoming().referredByCode != existing().referralCode
+                && incoming().referredByUid != ''
+                && incoming().referredByUid != request.auth.uid
+                && existsAfter(/databases/$(database)/documents/referrals/$(userId))
+                && getAfter(/databases/$(database)/documents/referrals/$(userId)).data.referrerCode == incoming().referredByCode
+                && getAfter(/databases/$(database)/documents/referrals/$(userId)).data.referrerUid == incoming().referredByUid
+                && incoming().balance >= existing().balance + getAfter(/databases/$(database)/documents/referrals/$(userId)).data.refereeRewardInr - 0.005
+                && incoming().balance <= existing().balance + getAfter(/databases/$(database)/documents/referrals/$(userId)).data.refereeRewardInr + 0.005
+                && incoming().totalEarned >= existing().totalEarned + getAfter(/databases/$(database)/documents/referrals/$(userId)).data.refereeRewardInr - 0.005
+                && incoming().totalEarned <= existing().totalEarned + getAfter(/databases/$(database)/documents/referrals/$(userId)).data.refereeRewardInr + 0.005
+              )
+              ||
+              // Action 9: Referrer claims one verified pending referral bonus atomically
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'totalEarned', 'referralCount', 'referralEarnings', 'lastReferralId', 'updatedAt'])
+                && incoming().lastReferralId != ''
+                && isValidId(incoming().lastReferralId)
+                && exists(/databases/$(database)/documents/referrals/$(incoming().lastReferralId))
+                && get(/databases/$(database)/documents/referrals/$(incoming().lastReferralId)).data.referrerUid == request.auth.uid
+                && get(/databases/$(database)/documents/referrals/$(incoming().lastReferralId)).data.referrerClaimed == false
+                && getAfter(/databases/$(database)/documents/referrals/$(incoming().lastReferralId)).data.referrerClaimed == true
+                && incoming().balance >= existing().balance + get(/databases/$(database)/documents/referrals/$(incoming().lastReferralId)).data.referrerRewardInr - 0.005
+                && incoming().balance <= existing().balance + get(/databases/$(database)/documents/referrals/$(incoming().lastReferralId)).data.referrerRewardInr + 0.005
+                && incoming().totalEarned >= existing().totalEarned + get(/databases/$(database)/documents/referrals/$(incoming().lastReferralId)).data.referrerRewardInr - 0.005
+                && incoming().totalEarned <= existing().totalEarned + get(/databases/$(database)/documents/referrals/$(incoming().lastReferralId)).data.referrerRewardInr + 0.005
+                && incoming().referralCount == existing().get('referralCount', 0) + 1
+                && incoming().referralEarnings >= existing().get('referralEarnings', 0) + get(/databases/$(database)/documents/referrals/$(incoming().lastReferralId)).data.referrerRewardInr - 0.005
+                && incoming().referralEarnings <= existing().get('referralEarnings', 0) + get(/databases/$(database)/documents/referrals/$(incoming().lastReferralId)).data.referrerRewardInr + 0.005
+              )
+              ||
+              // Action 10: Watch & Earn (NeonVault) daily counter reset or first-time init
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'coins', 'adsWatchedToday', 'lastResetDate', 'recentEarnings', 'updatedAt'])
+                && incoming().coins == existing().get('coins', 0)
+                && incoming().adsWatchedToday == 0
+                && incoming().lastResetDate != existing().get('lastResetDate', '')
+                && incoming().recentEarnings == existing().get('recentEarnings', [])
+                && (!('email' in incoming().diff(existing()).affectedKeys()) || incoming().email == request.auth.token.email)
+              )
+              ||
+              // Action 11: Watch & Earn (NeonVault) credit +10 coins for 1 completed ad (max 24/day)
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'adsWatchedToday', 'lastResetDate', 'recentEarnings', 'updatedAt'])
+                && incoming().coins == existing().get('coins', 0) + 10
+                && incoming().adsWatchedToday == existing().get('adsWatchedToday', 0) + 1
+                && incoming().adsWatchedToday <= 24
+                && incoming().lastResetDate == existing().get('lastResetDate', incoming().lastResetDate)
+                && incoming().recentEarnings is list
+                && incoming().recentEarnings.size() >= 1
+                && incoming().recentEarnings.size() <= 20
+                && isValidRecentEarning(incoming().recentEarnings[0])
+              )
             )
           )
           ||
-          // Admin Action: Refund rejected withdrawal back to user balance
+          // Admin Action 1: Edit user balance or refund rejected withdrawal
           (
             isAdmin()
             && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'updatedAt'])
-            && incoming().balance > existing().balance
+            && incoming().balance >= 0
+            && incoming().balance <= 10000000
+          )
+          ||
+          // Admin Action 2: Block or unblock user account
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'updatedAt'])
+            && incoming().accountStatus in ['ACTIVE', 'BLOCKED']
           )
         );
 
@@ -561,6 +846,134 @@ service cloud.firestore {
           )
         );
 
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /appConfig/{configId} — Global Non-PII App Config (Admin Write Only)
+    // -------------------------------------------------------------------------
+    match /appConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'global';
+      allow list: if false;
+      allow create, update: if isValidId(configId)
+        && configId == 'global'
+        && isAdmin()
+        && isValidAppConfig(incoming());
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /banners/{bannerId} — Home Sliding Banners (Admin Write Only)
+    // -------------------------------------------------------------------------
+    match /banners/{bannerId} {
+      allow get: if isValidId(bannerId) && (resource.data.active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isValidId(bannerId)
+        && isAdmin()
+        && isValidBanner(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(bannerId)
+        && isAdmin()
+        && isValidBanner(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['imageUrl', 'targetLink', 'active']);
+      allow delete: if isValidId(bannerId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /customOffers/{offerId} — Custom YouTube / Web Offers (Admin Write Only)
+    // -------------------------------------------------------------------------
+    match /customOffers/{offerId} {
+      allow get: if isValidId(offerId) && (resource.data.active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isValidId(offerId)
+        && isAdmin()
+        && isValidCustomOffer(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(offerId)
+        && isAdmin()
+        && isValidCustomOffer(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'url', 'rewardCoins', 'timerSeconds', 'active']);
+      allow delete: if isValidId(offerId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /paymentMethods/{methodId} — Payout Methods Config (Admin Write Only)
+    // -------------------------------------------------------------------------
+    match /paymentMethods/{methodId} {
+      allow get: if isValidId(methodId) && (resource.data.active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isValidId(methodId)
+        && isAdmin()
+        && isValidPaymentMethod(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(methodId)
+        && isAdmin()
+        && isValidPaymentMethod(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'minWithdrawInr', 'active']);
+      allow delete: if isValidId(methodId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /notifications/{notificationId} — Push Broadcasts (Admin Write Only)
+    // -------------------------------------------------------------------------
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isSignedIn() || isAdmin());
+      allow list: if isSignedIn() || isAdmin();
+      allow create: if isValidId(notificationId)
+        && isAdmin()
+        && isValidBroadcastNotification(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(notificationId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /referralCodes/{code} — Get-Only Referral Code Lookup (Zero PII)
+    // -------------------------------------------------------------------------
+    match /referralCodes/{code} {
+      allow get: if isValidId(code) && isSignedIn();
+      allow list: if false;
+      allow create: if isValidId(code)
+        && isVerifiedUser()
+        && isValidReferralCodeDoc(incoming(), code)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /referrals/{refereeUid} — One-Time Referral Claims & Referrer Payouts
+    // -------------------------------------------------------------------------
+    match /referrals/{refereeUid} {
+      allow get: if isValidId(refereeUid)
+        && (
+          isOwner(refereeUid)
+          || (isVerifiedUser() && resource.data.referrerUid == request.auth.uid)
+          || isAdmin()
+        );
+      allow list: if isAdmin()
+        || (
+          isVerifiedUser()
+          && (resource.data.referrerUid == request.auth.uid || resource.data.refereeUid == request.auth.uid)
+        );
+      allow create: if isValidId(refereeUid)
+        && isOwner(refereeUid)
+        && isValidReferral(incoming(), refereeUid)
+        && incoming().referrerClaimed == false
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/referralCodes/$(incoming().referrerCode))
+        && get(/databases/$(database)/documents/referralCodes/$(incoming().referrerCode)).data.uid == incoming().referrerUid
+        && existsAfter(/databases/$(database)/documents/users/$(refereeUid));
+      allow update: if isValidId(refereeUid)
+        && isVerifiedUser()
+        && resource.data.referrerUid == request.auth.uid
+        && resource.data.referrerClaimed == false
+        && isValidReferral(incoming(), refereeUid)
+        && incoming().referrerClaimed == true
+        && incoming().diff(existing()).affectedKeys().hasOnly(['referrerClaimed']);
       allow delete: if false;
     }
   }

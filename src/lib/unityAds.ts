@@ -1,14 +1,28 @@
 export const UNITY_INTERSTITIAL_COOLDOWN_MS = 45_000;
 
 export const UNITY_ADS_CONFIG = {
+  appName: 'Watch and earn money online',
+  packageName: 'com.earningapp.app',
   gameId: '800556992',
+  admobAppId: 'ca-app-pub-6289088671754250~6217043961',
   rewardedPlacementId: 'BP_Rewarded_Android',
   interstitialPlacementId: 'BP_Interstitial_Android',
   testMode: false,
   interstitialCooldownMs: UNITY_INTERSTITIAL_COOLDOWN_MS,
   appCreator24WebUrl:
     'https://ais-pre-tcho5swsoemmd2erwggycr-463682444278.asia-east1.run.app',
+  appCreator24AppUrl: 'https://www.appcreator24.com/app4278304-sxvj15',
+  androidFirebaseProjectId: 'watch-and-earn-money-onl-11bb9',
 } as const;
+
+export const REWARDED_PLACEMENT_IDS = new Set<string>([
+  UNITY_ADS_CONFIG.rewardedPlacementId,
+  'Rewarded_Android',
+]);
+
+export function isRewardedPlacementId(placementId?: string): boolean {
+  return Boolean(placementId && REWARDED_PLACEMENT_IDS.has(placementId));
+}
 
 export type UnityAdsRuntime = 'android-bridge' | 'appcreator24' | 'web';
 
@@ -18,19 +32,24 @@ interface AppCreator24Bridge {
 }
 
 interface AndroidUnityBridge {
+  initializeUnityAds?: (gameId?: string, testMode?: boolean) => void;
+  loadRewardedAd?: (placementId?: string) => void;
+  isRewardedAdReady?: () => boolean;
   showRewardedAd?: (gameId?: string, placementId?: string) => void;
   showInterstitialAd?: (gameId?: string, placementId?: string) => void;
 }
 
-export type GameAdEvent = 'level_complete' | 'game_win' | 'game_lose';
+interface AndroidAdsBridge {
+  loadRewardedAd?: (placementId?: string) => void;
+  showRewardedAd?: (placementId?: string) => void;
+  showInterstitialAd?: (placementId?: string) => void;
+}
 
 interface UnityAdsWindowLike {
   AppCreator24?: AppCreator24Bridge;
   Android?: AndroidUnityBridge;
+  AndroidAds?: AndroidAdsBridge;
   navigator?: { userAgent?: string };
-  location?: { origin?: string };
-  addEventListener?: (type: string, listener: (event: unknown) => void) => void;
-  removeEventListener?: (type: string, listener: (event: unknown) => void) => void;
   onAdReady?: () => void;
   onAdUnavailable?: () => void;
   onAdDismissed?: () => void;
@@ -38,9 +57,6 @@ interface UnityAdsWindowLike {
   onInterstitialClosed?: () => void;
   onUnityAdCompleted?: (placementId?: string) => void;
   onUnityAdFailed?: (errorMessage?: string) => void;
-  onLevelComplete?: () => Promise<boolean>;
-  onGameWin?: () => Promise<boolean>;
-  onGameLose?: () => Promise<boolean>;
 }
 
 export function detectUnityAdsRuntime(win?: unknown): UnityAdsRuntime {
@@ -53,7 +69,9 @@ export function detectUnityAdsRuntime(win?: unknown): UnityAdsRuntime {
     target?.AppCreator24?.showRewardedAd ||
     target?.AppCreator24?.showInterstitialAd ||
     target?.Android?.showRewardedAd ||
-    target?.Android?.showInterstitialAd
+    target?.Android?.showInterstitialAd ||
+    target?.AndroidAds?.showRewardedAd ||
+    target?.AndroidAds?.showInterstitialAd
   ) {
     return 'android-bridge';
   }
@@ -64,6 +82,38 @@ export function detectUnityAdsRuntime(win?: unknown): UnityAdsRuntime {
   }
 
   return 'web';
+}
+
+export function requestUnityRewardedPreload(targetWindow?: unknown): boolean {
+  const win = (targetWindow ??
+    (typeof window !== 'undefined' ? window : undefined)) as
+    | UnityAdsWindowLike
+    | undefined;
+
+  if (!win) return false;
+  let requested = false;
+
+  try {
+    if (typeof win.Android?.initializeUnityAds === 'function') {
+      win.Android.initializeUnityAds(
+        UNITY_ADS_CONFIG.gameId,
+        UNITY_ADS_CONFIG.testMode
+      );
+      requested = true;
+    }
+    if (typeof win.Android?.loadRewardedAd === 'function') {
+      win.Android.loadRewardedAd(UNITY_ADS_CONFIG.rewardedPlacementId);
+      requested = true;
+    }
+    if (typeof win.AndroidAds?.loadRewardedAd === 'function') {
+      win.AndroidAds.loadRewardedAd(UNITY_ADS_CONFIG.rewardedPlacementId);
+      requested = true;
+    }
+  } catch {
+    // Ignore native bridge preload errors so callers can still show Retry UI
+  }
+
+  return requested;
 }
 
 export interface UnityRewardedResult {
@@ -131,7 +181,7 @@ export async function tryShowUnityRewardedAd(
     };
 
     const onUnityAdCompleted = (placementId?: string) => {
-      if (placementId === UNITY_ADS_CONFIG.rewardedPlacementId) {
+      if (isRewardedPlacementId(placementId)) {
         finish({ handled: true, earned: true });
       } else {
         finish({ handled: true, earned: false });
@@ -146,11 +196,9 @@ export async function tryShowUnityRewardedAd(
       });
     };
 
-    const effectiveTimeout =
-      runtime === 'appcreator24' ? schemeTimeoutMs : timeoutMs;
     const timer = setTimeout(() => {
       finish({ handled: false, earned: false });
-    }, effectiveTimeout);
+    }, timeoutMs);
 
     win.onRewardGranted = onRewardGranted;
     win.onAdUnavailable = onAdUnavailable;
@@ -174,7 +222,19 @@ export async function tryShowUnityRewardedAd(
         return;
       }
 
-      // 3. Fallback: Interstitial Bridge if Rewarded is unavailable
+      // 3. Alternate AndroidAds JS Bridge (Rewarded Video)
+      if (typeof win.AndroidAds?.showRewardedAd === 'function') {
+        win.AndroidAds.showRewardedAd(UNITY_ADS_CONFIG.rewardedPlacementId);
+        return;
+      }
+
+      // 4. Fallback: AppCreator24 Interstitial Bridge if Rewarded is unavailable
+      if (typeof win.AppCreator24?.showInterstitialAd === 'function') {
+        win.AppCreator24.showInterstitialAd();
+        return;
+      }
+
+      // 5. Fallback: Android Interstitial Bridge if Rewarded is unavailable
       if (typeof win.Android?.showInterstitialAd === 'function') {
         win.Android.showInterstitialAd(
           UNITY_ADS_CONFIG.gameId,
@@ -189,7 +249,7 @@ export async function tryShowUnityRewardedAd(
         earned: false,
         error:
           runtime === 'appcreator24'
-            ? 'Native Unity Ads bridge not detected in this WebView. Use window.AppCreator24.showRewardedAd() or configure Unity Ads directly in your AppCreator24 Ads settings.'
+            ? 'No rewarded ad ready yet. Please try again shortly.'
             : undefined,
       });
     } catch {
@@ -279,70 +339,15 @@ export function shouldShowInterstitial(params: {
   return nowMs - lastShownAtMs >= cooldownMs;
 }
 
-const VALID_GAME_AD_EVENTS = new Set<string>([
-  'level_complete',
-  'game_win',
-  'game_lose',
-]);
-
-let gameEventAdInFlight = false;
-
-export function isGameAdEvent(value: unknown): value is GameAdEvent {
-  return typeof value === 'string' && VALID_GAME_AD_EVENTS.has(value);
-}
-
 /**
- * Triggers a Unity interstitial ad (BP_Interstitial_Android) when a game ends
- * a level or match (level_complete, game_win, game_lose).
+ * Listens globally for AppCreator24 / Android Unity Ads completion callbacks
+ * so coins (+10 Coins) are credited even when the native ad completes outside
+ * an active WatchAdsModal promise. Deduplicates back-to-back calls.
  */
-export async function triggerUnityAdForGameEvent(
-  event: GameAdEvent,
+export function registerGlobalRewardCallback(
+  onRewardEarned: (placementId?: string) => void,
   targetWindow?: unknown,
-  timeoutMs: number = 30_000
-): Promise<boolean> {
-  if (!isGameAdEvent(event) || gameEventAdInFlight) {
-    return false;
-  }
-
-  gameEventAdInFlight = true;
-  try {
-    const shownInterstitial = await tryShowUnityInterstitialAd(
-      targetWindow,
-      timeoutMs
-    );
-    if (shownInterstitial) return true;
-
-    const win = (targetWindow ??
-      (typeof window !== 'undefined' ? window : undefined)) as
-      | UnityAdsWindowLike
-      | undefined;
-
-    if (
-      typeof win?.AppCreator24?.showInterstitialAd !== 'function' &&
-      typeof win?.Android?.showInterstitialAd !== 'function' &&
-      (typeof win?.AppCreator24?.showRewardedAd === 'function' ||
-        typeof win?.Android?.showRewardedAd === 'function')
-    ) {
-      const rewardedResult = await tryShowUnityRewardedAd(
-        targetWindow,
-        timeoutMs
-      );
-      return rewardedResult.handled;
-    }
-
-    return false;
-  } finally {
-    gameEventAdInFlight = false;
-  }
-}
-
-/**
- * Registers global window callbacks and same-origin event listeners so an
- * Android/AppCreator24 WebView or embedded game can trigger Unity Ads on
- * level complete, game win, or game lose without any custom URL schemes.
- */
-export function registerUnityGameEventHooks(
-  targetWindow?: unknown
+  dedupWindowMs: number = 1500
 ): () => void {
   const win = (targetWindow ??
     (typeof window !== 'undefined' ? window : undefined)) as
@@ -353,72 +358,39 @@ export function registerUnityGameEventHooks(
     return () => {};
   }
 
-  const prevLevelComplete = win.onLevelComplete;
-  const prevGameWin = win.onGameWin;
-  const prevGameLose = win.onGameLose;
-
-  const onLevelComplete = () => triggerUnityAdForGameEvent('level_complete', win);
-  const onGameWin = () => triggerUnityAdForGameEvent('game_win', win);
-  const onGameLose = () => triggerUnityAdForGameEvent('game_lose', win);
-
-  win.onLevelComplete = onLevelComplete;
-  win.onGameWin = onGameWin;
-  win.onGameLose = onGameLose;
-
-  const onMessage = (rawEvent: unknown) => {
-    const event = rawEvent as {
-      origin?: string;
-      data?: unknown;
-    } | null;
-    if (!event) return;
-
-    const expectedOrigin = win.location?.origin;
-    if (
-      expectedOrigin &&
-      event.origin &&
-      event.origin !== expectedOrigin
-    ) {
+  let lastCreditedAt = 0;
+  const triggerOnce = (placementId?: string) => {
+    const now = Date.now();
+    if (now - lastCreditedAt < dedupWindowMs) {
       return;
     }
+    lastCreditedAt = now;
+    onRewardEarned(placementId);
+  };
 
-    const payload = event.data;
-    const type =
-      typeof payload === 'string'
-        ? payload
-        : payload && typeof payload === 'object'
-          ? (payload as { type?: unknown; event?: unknown }).type ??
-            (payload as { type?: unknown; event?: unknown }).event
-          : undefined;
+  const prevRewardGranted = win.onRewardGranted;
+  const prevUnityCompleted = win.onUnityAdCompleted;
 
-    if (isGameAdEvent(type)) {
-      void triggerUnityAdForGameEvent(type, win);
+  const onRewardGranted = () => {
+    triggerOnce(UNITY_ADS_CONFIG.rewardedPlacementId);
+  };
+
+  const onUnityAdCompleted = (placementId?: string) => {
+    if (isRewardedPlacementId(placementId)) {
+      triggerOnce(placementId);
     }
   };
 
-  const onCustomEvent = (rawEvent: unknown) => {
-    const detail = (rawEvent as { detail?: { event?: unknown; type?: unknown } } | null)
-      ?.detail;
-    const type = detail?.event ?? detail?.type;
-    if (isGameAdEvent(type)) {
-      void triggerUnityAdForGameEvent(type, win);
-    }
-  };
-
-  win.addEventListener?.('message', onMessage);
-  win.addEventListener?.('unity-ad-game-event', onCustomEvent);
+  win.onRewardGranted = onRewardGranted;
+  win.onUnityAdCompleted = onUnityAdCompleted;
 
   return () => {
-    if (win.onLevelComplete === onLevelComplete) {
-      win.onLevelComplete = prevLevelComplete;
+    if (win.onRewardGranted === onRewardGranted) {
+      win.onRewardGranted = prevRewardGranted;
     }
-    if (win.onGameWin === onGameWin) {
-      win.onGameWin = prevGameWin;
+    if (win.onUnityAdCompleted === onUnityAdCompleted) {
+      win.onUnityAdCompleted = prevUnityCompleted;
     }
-    if (win.onGameLose === onGameLose) {
-      win.onGameLose = prevGameLose;
-    }
-    win.removeEventListener?.('message', onMessage);
-    win.removeEventListener?.('unity-ad-game-event', onCustomEvent);
   };
 }
 

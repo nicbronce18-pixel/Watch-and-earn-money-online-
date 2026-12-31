@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskEarn Advanced Admin</title>
+  <style>
+    :root {
+      --bg-main: #0e0b1a;
+      --bg-sidebar: #161129;
+      --bg-card: #1b1530;
+      --bg-input: #141024;
+      --border: #2c2447;
+      --text-main: #ffffff;
+      --text-muted: #9a92b8;
+      --purple: #7c3aed;
+      --purple-hover: #6d28d9;
+      --green: #10b981;
+      --green-badge: #06b6a4;
+      --orange: #f59e0b;
+      --gold: #f5b921;
+      --red: #ef4444;
+      --red-hover: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Login Screen */
+    #login-screen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background-color: var(--bg-main);
+      padding: 20px;
+    }
+
+    .login-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 360px;
+      padding: 36px 28px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .login-card h2 {
+      font-size: 22px;
+      margin-bottom: 24px;
+      font-weight: 700;
+    }
+
+    .login-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+
+    .login-input:focus {
+      border-color: var(--purple);
+    }
+
+    .btn-login, .btn-register {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-login {
+      background: linear-gradient(90deg, #7c3aed, #9333ea);
+      margin-bottom: 10px;
+    }
+
+    .btn-login:hover {
+      opacity: 0.9;
+    }
+
+    .btn-register {
+      background: #22c55e;
+    }
+
+    .btn-register:hover {
+      background: #16a34a;
+    }
+
+    /* Main Admin Layout */
+    #admin-app {
+      display: none;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 220px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      padding: 24px 0;
+      z-index: 10;
+    }
+
+    .brand {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gold);
+      padding: 0 22px 26px;
+      letter-spacing: 0.3px;
+    }
+
+    .nav-list {
+      list-style: none;
+      flex: 1;
+    }
+
+    .nav-item {
+      padding: 12px 22px;
+      font-size: 14px;
+      color: #d1cbe6;
+      cursor: pointer;
+      transition: 0.2s;
+      border-left: 3px solid transparent;
+    }
+
+    .nav-item:hover {
+      background: rgba(124, 58, 237, 0.12);
+      color: #fff;
+    }
+
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(124, 58, 237, 0.38), rgba(124, 58, 237, 0.08));
+      border-left: 3px solid #a855f7;
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .logout-btn {
+      padding: 14px 22px;
+      color: #ef4444;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .logout-btn:hover {
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .main-content {
+      margin-left: 220px;
+      padding: 28px 34px;
+      width: calc(100% - 220px);
+    }
+
+    .page-section {
+      display: none;
+    }
+
+    .page-section.active {
+      display: block;
+    }
+
+    .page-title {
+      font-size: 21px;
+      font-weight: 600;
+      margin-bottom: 22px;
+      color: #fff;
+    }
+
+    /* Dashboard Stat Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      border-radius: 10px;
+      padding: 20px 22px;
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .stat-card.purple-1 {
+      background: linear-gradient(135deg, #6d28d9, #7c3aed);
+    }
+
+    .stat-card.purple-2 {
+      background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+    }
+
+    .stat-card.green {
+      background: linear-gradient(135deg, #059669, #10b981);
+    }
+
+    .stat-card.orange {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      opacity: 0.9;
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    /* Cards & Tables */
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 14px;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(44, 36, 71, 0.5);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .uid-text {
+      font-size: 11px;
+      color: #6b6388;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badge-active {
+      background: var(--green-badge);
+      color: #fff;
+    }
+
+    .badge-blocked {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .badge-pending {
+      background: var(--orange);
+      color: #fff;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 5px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      transition: 0.2s;
+    }
+
+    .btn-purple {
+      background: #8b5cf6;
+    }
+
+    .btn-purple:hover {
+      background: #7c3aed;
+    }
+
+    .btn-red {
+      background: var(--red);
+    }
+
+    .btn-red:hover {
+      background: var(--red-hover);
+    }
+
+    .btn-green {
+      background: var(--green);
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 12px;
+      font-size: 14px;
+      background: linear-gradient(90deg, #7c3aed, #9333ea);
+      margin-top: 10px;
+    }
+
+    /* Forms */
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+    }
+
+    .form-section-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #fff;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--purple);
+    }
+
+    textarea.form-control {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+
+    .inline-form-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+      display: none;
+    }
+
+    .inline-form-box.show {
+      display: block;
+    }
+
+    .actions-gap {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .mb-16 {
+      margin-bottom: 16px;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #7c3aed;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.3s;
+      z-index: 1000;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+
+    #toast.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .config-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 650px) {
+      .sidebar { width: 170px; }
+      .main-content { margin-left: 170px; width: calc(100% - 170px); padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. ADMIN LOGIN SCREEN -->
+  <div id="login-screen">
+    <div class="login-card">
+      <h2>Admin Login</h2>
+      <input type="email" id="login-email" class="login-input" placeholder="Email" value="youracckumar@gmail.com" />
+      <input type="password" id="login-password" class="login-input" placeholder="Password" value="123456" />
+      <button class="btn-login" onclick="handleLogin()">Login</button>
+      <button class="btn-register" onclick="handleRegister()">Register (First Time)</button>
+    </div>
+  </div>
+
+  <!-- 2. MAIN ADMIN APP -->
+  <div id="admin-app">
+    <aside class="sidebar">
+      <div class="brand">TaskEarn Admin</div>
+      <ul class="nav-list">
+        <li class="nav-item active" data-target="dashboard">Dashboard</li>
+        <li class="nav-item" data-target="users">Users &amp; Blocking</li>
+        <li class="nav-item" data-target="withdrawals">Withdrawals</li>
+        <li class="nav-item" data-target="config">App Config</li>
+        <li class="nav-item" data-target="banners">Banners</li>
+        <li class="nav-item" data-target="offers">Custom Offers</li>
+        <li class="nav-item" data-target="payments">Payment Methods</li>
+        <li class="nav-item" data-target="notifications">Push Notifications</li>
+      </ul>
+      <div class="logout-btn" onclick="handleLogout()">Logout</div>
+    </aside>
+
+    <main class="main-content">
+
+      <!-- DASHBOARD -->
+      <section id="sec-dashboard" class="page-section active">
+        <h1 class="page-title">Dashboard Overview</h1>
+        <div class="stats-grid">
+          <div class="stat-card purple-1">
+            <div class="stat-label">Total Users</div>
+            <div class="stat-value" id="stat-users">1</div>
+          </div>
+          <div class="stat-card purple-2">
+            <div class="stat-label">Pending Withdrawals</div>
+            <div class="stat-value" id="stat-pending">0</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-label">Successful Withdrawals</div>
+            <div class="stat-value" id="stat-success">0</div>
+          </div>
+          <div class="stat-card orange">
+            <div class="stat-label">Total Money Sent (₹)</div>
+            <div class="stat-value" id="stat-sent">0</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- USERS & BLOCKING -->
+      <section id="sec-users" class="page-section">
+        <h1 class="page-title">Manage Users</h1>
+        <div class="panel-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Email/UID</th>
+                <th>Name</th>
+                <th>Balance</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- WITHDRAWALS -->
+      <section id="sec-withdrawals" class="page-section">
+        <h1 class="page-title">Withdrawal Requests</h1>
+        <div class="panel-card">
+          <table>
+            <thead>
+              <tr>
+                <th>User ID</th>
+                <th>Method</th>
+                <th>Details</th>
+                <th>Coins</th>
+                <th>Rupees</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="withdrawals-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- APP CONFIG -->
+      <section id="sec-config" class="page-section">
+        <h1 class="page-title">App Configuration</h1>
+        <div class="panel-card">
+          <div class="config-grid">
+            <!-- Left Column -->
+            <div>
+              <div class="form-section-title">Rewards &amp; Limits</div>
+              <div class="form-group">
+                <label>Daily Bonus Coins</label>
+                <input type="number" id="cfg-daily-bonus" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Referral Reward (Referrer)</label>
+                <input type="number" id="cfg-ref-referrer" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Referral Reward (Referee)</label>
+                <input type="number" id="cfg-ref-referee" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Daily Streak Coins (Comma separated 7 values)</label>
+                <input type="text" id="cfg-streak" class="form-control" placeholder="10,20,30,40,50,60,100" />
+              </div>
+              <div class="form-group">
+                <label>Spin Wheel Reward</label>
+                <input type="number" id="cfg-spin-reward" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Spin Wheel Daily Limit</label>
+                <input type="number" id="cfg-spin-limit" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Scratch Card Reward</label>
+                <input type="number" id="cfg-scratch-reward" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Scratch Card Daily Limit</label>
+                <input type="number" id="cfg-scratch-limit" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Video Earn Reward</label>
+                <input type="number" id="cfg-video-reward" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Video Earn Daily Limit</label>
+                <input type="number" id="cfg-video-limit" class="form-control" />
+              </div>
+            </div>
+
+            <!-- Right Column -->
+            <div>
+              <div class="form-section-title">General &amp; Ads</div>
+              <div class="form-group">
+                <label>Coin to Rupee Rate (Coins per ₹1)</label>
+                <input type="number" id="cfg-rate" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Social: Telegram Link</label>
+                <input type="text" id="cfg-telegram" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Social: YouTube Link</label>
+                <input type="text" id="cfg-youtube" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Social: Instagram Link</label>
+                <input type="text" id="cfg-instagram" class="form-control" />
+              </div>
+
+              <div class="form-section-title" style="margin-top: 24px;">Ad Networks</div>
+              <div class="checkbox-row">
+                <span>Enable All Ads</span>
+                <input type="checkbox" id="cfg-all-ads" />
+              </div>
+              <div class="checkbox-row">
+                <span>Unity Ads</span>
+                <input type="checkbox" id="cfg-unity-ads" />
+              </div>
+              <div class="checkbox-row">
+                <span>AdMob Ads</span>
+                <input type="checkbox" id="cfg-admob-ads" />
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-full" onclick="saveConfig()">Save Configuration</button>
+        </div>
+      </section>
+
+      <!-- BANNERS -->
+      <section id="sec-banners" class="page-section">
+        <h1 class="page-title">Home Sliding Banners</h1>
+        <button class="btn btn-purple mb-16" onclick="toggleBox('banner-form-box')">+ Add Banner</button>
+
+        <div id="banner-form-box" class="inline-form-box">
+          <div class="form-group">
+            <input type="text" id="banner-img" class="form-control" placeholder="Image URL" />
+          </div>
+          <div class="form-group">
+            <input type="text" id="banner-link" class="form-control" placeholder="Target Link (Optional)" />
+          </div>
+          <div class="actions-gap">
+            <button class="btn btn-purple" onclick="saveBanner()">Save Banner</button>
+            <button class="btn btn-red" onclick="toggleBox('banner-form-box', false)">Cancel</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Image URL</th>
+                <th>Link</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="banners-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CUSTOM OFFERS -->
+      <section id="sec-offers" class="page-section">
+        <h1 class="page-title">Custom Offers (YouTube / Web)</h1>
+        <button class="btn btn-purple mb-16" onclick="toggleBox('offer-form-box')">+ Add Offer</button>
+
+        <div id="offer-form-box" class="inline-form-box">
+          <div class="form-group">
+            <input type="text" id="offer-title" class="form-control" placeholder="Offer Title" />
+          </div>
+          <div class="form-group">
+            <input type="text" id="offer-url" class="form-control" placeholder="Offer URL (YouTube / Web)" />
+          </div>
+          <div class="form-group">
+            <input type="number" id="offer-reward" class="form-control" placeholder="Reward Coins" />
+          </div>
+          <div class="form-group">
+            <input type="number" id="offer-timer" class="form-control" placeholder="Timer (seconds)" />
+          </div>
+          <div class="actions-gap">
+            <button class="btn btn-purple" onclick="saveOffer()">Save Offer</button>
+            <button class="btn btn-red" onclick="toggleBox('offer-form-box', false)">Cancel</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>URL</th>
+                <th>Reward</th>
+                <th>Timer</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="offers-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PAYMENT METHODS -->
+      <section id="sec-payments" class="page-section">
+        <h1 class="page-title">Payment Methods</h1>
+        <button class="btn btn-purple mb-16" onclick="toggleBox('payment-form-box')">+ Add Method</button>
+
+        <div id="payment-form-box" class="inline-form-box">
+          <div class="form-group">
+            <input type="text" id="pay-name" class="form-control" placeholder="Method Name (e.g. UPI, PayPal)" />
+          </div>
+          <div class="form-group">
+            <input type="number" id="pay-min" class="form-control" placeholder="Minimum Withdrawal Amount (₹)" />
+          </div>
+          <div class="checkbox-row" style="justify-content: flex-start; gap: 12px; margin-bottom: 10px;">
+            <span style="color: #fff;">Is Active?</span>
+            <input type="checkbox" id="pay-active" checked />
+          </div>
+          <div class="actions-gap">
+            <button class="btn btn-purple" onclick="savePayment()">Save Method</button>
+            <button class="btn btn-red" onclick="toggleBox('payment-form-box', false)">Cancel</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Min Withdraw</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="payments-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PUSH NOTIFICATIONS -->
+      <section id="sec-notifications" class="page-section">
+        <h1 class="page-title">Push Notifications</h1>
+        <div class="panel-card">
+          <div class="form-group">
+            <label>Notification Title</label>
+            <input type="text" id="notif-title" class="form-control" placeholder="Title" />
+          </div>
+          <div class="form-group">
+            <label>Message Body</label>
+            <textarea id="notif-body" class="form-control" placeholder="Message"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Image URL (Optional)</label>
+            <input type="text" id="notif-img" class="form-control" placeholder="https://example.com/image.png" />
+          </div>
+          <button class="btn btn-purple" onclick="sendNotification()">Send Notification</button>
+        </div>
+
+        <h3 style="font-size: 15px; margin-bottom: 12px;">Recent Notifications</h3>
+        <div class="panel-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Message</th>
+                <th>Date</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="notif-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="toast">Saved successfully!</div>
+
+  <script>
+    // Default Initial Data
+    const defaultData = {
+      users: [
+        { uid: '6pjxUEiNbN3AkHNbNGuPgK4pNM2', email: 'kingrupee40@gmail.com', name: 'Rupee King', balance: 60, status: 'ACTIVE' }
+      ],
+      withdrawals: [],
+      config: {
+        dailyBonus: '',
+        refReferrer: '',
+        refReferee: '',
+        streak: '10,20,30,40,50,60,100',
+        spinReward: '',
+        spinLimit: '',
+        scratchReward: '',
+        scratchLimit: '',
+        videoReward: '',
+        videoLimit: '',
+        rate: '',
+        telegram: '',
+        youtube: '',
+        instagram: '',
+        allAds: true,
+        unityAds: false,
+        admobAds: false
+      },
+      banners: [],
+      offers: [],
+      payments: [],
+      notifications: []
+    };
+
+    let db = JSON.parse(localStorage.getItem('taskearn_admin_db')) || defaultData;
+
+    function persist() {
+      localStorage.setItem('taskearn_admin_db', JSON.stringify(db));
+      updateStats();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    // Auth
+    function handleLogin() {
+      const email = document.getElementById('login-email').value.trim();
+      if (!email) return showToast('Please enter email');
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('admin-app').style.display = 'block';
+      localStorage.setItem('taskearn_logged_in', 'true');
+      renderAll();
+    }
+
+    function handleRegister() {
+      showToast('Admin account registered!');
+      handleLogin();
+    }
+
+    function handleLogout() {
+      localStorage.removeItem('taskearn_logged_in');
+      document.getElementById('admin-app').style.display = 'none';
+      document.getElementById('login-screen').style.display = 'flex';
+    }
+
+    // Navigation
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+        item.classList.add('active');
+        document.getElementById('sec-' + item.dataset.target).classList.add('active');
+      });
+    });
+
+    function toggleBox(id, force) {
+      const el = document.getElementById(id);
+      if (force === false) el.classList.remove('show');
+      else el.classList.toggle('show');
+    }
+
+    // Stats
+    function updateStats() {
+      document.getElementById('stat-users').textContent = db.users.length;
+      document.getElementById('stat-pending').textContent = db.withdrawals.filter(w => w.status === 'PENDING').length;
+      document.getElementById('stat-success').textContent = db.withdrawals.filter(w => w.status === 'APPROVED').length;
+      const totalSent = db.withdrawals.filter(w => w.status === 'APPROVED').reduce((s, w) => s + Number(w.rupees || 0), 0);
+      document.getElementById('stat-sent').textContent = totalSent;
+    }
+
+    // Users
+    function renderUsers() {
+      const tbody = document.getElementById('users-tbody');
+      tbody.innerHTML = db.users.map((u, i) => `
+        <tr>
+          <td>
+            ${u.email}
+            <span class="uid-text">${u.uid}</span>
+          </td>
+          <td>${u.name}</td>
+          <td>${u.balance}</td>
+          <td><span class="badge ${u.status === 'ACTIVE' ? 'badge-active' : 'badge-blocked'}">${u.status}</span></td>
+          <td>
+            <div class="actions-gap">
+              <button class="btn btn-purple" onclick="editBalance(${i})">Edit Bal</button>
+              <button class="btn btn-red" onclick="toggleBlock(${i})">${u.status === 'ACTIVE' ? 'Block' : 'Unblock'}</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function editBalance(i) {
+      const val = prompt('Enter new balance for ' + db.users[i].name + ':', db.users[i].balance);
+      if (val !== null && !isNaN(val)) {
+        db.users[i].balance = Number(val);
+        persist();
+        renderUsers();
+        showToast('Balance updated');
+      }
+    }
+
+    function toggleBlock(i) {
+      db.users[i].status = db.users[i].status === 'ACTIVE' ? 'BLOCKED' : 'ACTIVE';
+      persist();
+      renderUsers();
+      showToast('User status updated');
+    }
+
+    // Withdrawals
+    function renderWithdrawals() {
+      const tbody = document.getElementById('withdrawals-tbody');
+      if (db.withdrawals.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#6b6388;padding:24px;">No withdrawal requests yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = db.withdrawals.map((w, i) => `
+        <tr>
+          <td>${w.uid}</td>
+          <td>${w.method}</td>
+          <td>${w.details}</td>
+          <td>${w.coins}</td>
+          <td>₹${w.rupees}</td>
+          <td><span class="badge ${w.status === 'APPROVED' ? 'badge-active' : w.status === 'REJECTED' ? 'badge-blocked' : 'badge-pending'}">${w.status}</span></td>
+          <td>
+            <div class="actions-gap">
+              <button class="btn btn-green" onclick="setWithdrawStatus(${i}, 'APPROVED')">Approve</button>
+              <button class="btn btn-red" onclick="setWithdrawStatus(${i}, 'REJECTED')">Reject</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function setWithdrawStatus(i, status) {
+      db.withdrawals[i].status = status;
+      persist();
+      renderWithdrawals();
+      showToast('Withdrawal marked ' + status);
+    }
+
+    // App Config
+    function loadConfig() {
+      const c = db.config;
+      document.getElementById('cfg-daily-bonus').value = c.dailyBonus;
+      document.getElementById('cfg-ref-referrer').value = c.refReferrer;
+      document.getElementById('cfg-ref-referee').value = c.refReferee;
+      document.getElementById('cfg-streak').value = c.streak;
+      document.getElementById('cfg-spin-reward').value = c.spinReward;
+      document.getElementById('cfg-spin-limit').value = c.spinLimit;
+      document.getElementById('cfg-scratch-reward').value = c.scratchReward;
+      document.getElementById('cfg-scratch-limit').value = c.scratchLimit;
+      document.getElementById('cfg-video-reward').value = c.videoReward;
+      document.getElementById('cfg-video-limit').value = c.videoLimit;
+      document.getElementById('cfg-rate').value = c.rate;
+      document.getElementById('cfg-telegram').value = c.telegram;
+      document.getElementById('cfg-youtube').value = c.youtube;
+      document.getElementById('cfg-instagram').value = c.instagram;
+      document.getElementById('cfg-all-ads').checked = c.allAds;
+      document.getElementById('cfg-unity-ads').checked = c.unityAds;
+      document.getElementById('cfg-admob-ads').checked = c.admobAds;
+    }
+
+    function saveConfig() {
+      db.config = {
+        dailyBonus: document.getElementById('cfg-daily-bonus').value,
+        refReferrer: document.getElementById('cfg-ref-referrer').value,
+        refReferee: document.getElementById('cfg-ref-referee').value,
+        streak: document.getElementById('cfg-streak').value,
+        spinReward: document.getElementById('cfg-spin-reward').value,
+        spinLimit: document.getElementById('cfg-spin-limit').value,
+        scratchReward: document.getElementById('cfg-scratch-reward').value,
+        scratchLimit: document.getElementById('cfg-scratch-limit').value,
+        videoReward: document.getElementById('cfg-video-reward').value,
+        videoLimit: document.getElementById('cfg-video-limit').value,
+        rate: document.getElementById('cfg-rate').value,
+        telegram: document.getElementById('cfg-telegram').value,
+        youtube: document.getElementById('cfg-youtube').value,
+        instagram: document.getElementById('cfg-instagram').value,
+        allAds: document.getElementById('cfg-all-ads').checked,
+        unityAds: document.getElementById('cfg-unity-ads').checked,
+        admobAds: document.getElementById('cfg-admob-ads').checked
+      };
+      persist();
+      showToast('Configuration saved!');
+    }
+
+    // Banners
+    function renderBanners() {
+      const tbody = document.getElementById('banners-tbody');
+      if (db.banners.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#6b6388;padding:20px;">No banners added yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = db.banners.map((b, i) => `
+        <tr>
+          <td>${b.img}</td>
+          <td>${b.link || '-'}</td>
+          <td><button class="btn btn-red" onclick="deleteItem('banners', ${i}, renderBanners)">Delete</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function saveBanner() {
+      const img = document.getElementById('banner-img').value.trim();
+      const link = document.getElementById('banner-link').value.trim();
+      if (!img) return showToast('Image URL is required');
+      db.banners.push({ img, link });
+      document.getElementById('banner-img').value = '';
+      document.getElementById('banner-link').value = '';
+      toggleBox('banner-form-box', false);
+      persist();
+      renderBanners();
+      showToast('Banner added!');
+    }
+
+    // Custom Offers
+    function renderOffers() {
+      const tbody = document.getElementById('offers-tbody');
+      if (db.offers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#6b6388;padding:20px;">No custom offers yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = db.offers.map((o, i) => `
+        <tr>
+          <td>${o.title}</td>
+          <td>${o.url}</td>
+          <td>${o.reward}</td>
+          <td>${o.timer}s</td>
+          <td><button class="btn btn-red" onclick="deleteItem('offers', ${i}, renderOffers)">Delete</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function saveOffer() {
+      const title = document.getElementById('offer-title').value.trim();
+      const url = document.getElementById('offer-url').value.trim();
+      const reward = document.getElementById('offer-reward').value.trim();
+      const timer = document.getElementById('offer-timer').value.trim() || '30';
+      if (!title || !url) return showToast('Title & URL are required');
+      db.offers.push({ title, url, reward, timer });
+      ['offer-title','offer-url','offer-reward','offer-timer'].forEach(id => document.getElementById(id).value = '');
+      toggleBox('offer-form-box', false);
+      persist();
+      renderOffers();
+      showToast('Offer added!');
+    }
+
+    // Payment Methods
+    function renderPayments() {
+      const tbody = document.getElementById('payments-tbody');
+      if (db.payments.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#6b6388;padding:20px;">No payment methods added.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = db.payments.map((p, i) => `
+        <tr>
+          <td>${p.name}</td>
+          <td>₹${p.min}</td>
+          <td><span class="badge ${p.active ? 'badge-active' : 'badge-blocked'}">${p.active ? 'ACTIVE' : 'INACTIVE'}</span></td>
+          <td><button class="btn btn-red" onclick="deleteItem('payments', ${i}, renderPayments)">Delete</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function savePayment() {
+      const name = document.getElementById('pay-name').value.trim();
+      const min = document.getElementById('pay-min').value.trim();
+      const active = document.getElementById('pay-active').checked;
+      if (!name || !min) return showToast('Name & Min Withdraw required');
+      db.payments.push({ name, min, active });
+      document.getElementById('pay-name').value = '';
+      document.getElementById('pay-min').value = '';
+      toggleBox('payment-form-box', false);
+      persist();
+      renderPayments();
+      showToast('Payment method saved!');
+    }
+
+    // Notifications
+    function renderNotifications() {
+      const tbody = document.getElementById('notif-tbody');
+      if (db.notifications.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#6b6388;padding:20px;">No notifications sent yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = db.notifications.map((n, i) => `
+        <tr>
+          <td>${n.title}</td>
+          <td>${n.body}</td>
+          <td>${n.date}</td>
+          <td><button class="btn btn-red" onclick="deleteItem('notifications', ${i}, renderNotifications)">Delete</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function sendNotification() {
+      const title = document.getElementById('notif-title').value.trim();
+      const body = document.getElementById('notif-body').value.trim();
+      if (!title || !body) return showToast('Title & Message are required');
+      db.notifications.unshift({
+        title,
+        body,
+        img: document.getElementById('notif-img').value.trim(),
+        date: new Date().toLocaleDateString()
+      });
+      document.getElementById('notif-title').value = '';
+      document.getElementById('notif-body').value = '';
+      document.getElementById('notif-img').value = '';
+      persist();
+      renderNotifications();
+      showToast('Notification sent!');
+    }
+
+    function deleteItem(key, idx, cb) {
+      db[key].splice(idx, 1);
+      persist();
+      cb();
+      showToast('Deleted');
+    }
+
+    function renderAll() {
+      updateStats();
+      renderUsers();
+      renderWithdrawals();
+      loadConfig();
+      renderBanners();
+      renderOffers();
+      renderPayments();
+      renderNotifications();
+    }
+
+    // Auto-login if session exists
+    if (localStorage.getItem('taskearn_logged_in') === 'true') {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('admin-app').style.display = 'block';
+      renderAll();
+    }
+  </script>
+</body>
+</html>

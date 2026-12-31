@@ -125,9 +125,14 @@ async function startServer() {
   app.get('/api/ads-config', (_req, res) => {
     res.setHeader('Cache-Control', 'public, max-age=300');
     res.json({
+      appName: 'Watch and earn money online',
+      packageName: 'com.earningapp.app',
       provider: 'unity-ads',
       appCreator24Ready: true,
       gameId: process.env.VITE_UNITY_GAME_ID || '800556992',
+      admobAppId:
+        process.env.VITE_ADMOB_APP_ID || 'ca-app-pub-6289088671754250~6217043961',
+      androidFirebaseProjectId: 'watch-and-earn-money-onl-11bb9',
       interstitialPlacementId:
         process.env.VITE_UNITY_INTERSTITIAL_PLACEMENT_ID || 'BP_Interstitial_Android',
       rewardedPlacementId:
@@ -232,10 +237,40 @@ async function startServer() {
   });
 
   if (!IS_PRODUCTION) {
+    app.use(express.static(path.resolve(__dirname, 'public')));
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
+    });
+    // Vite 8 in middlewareMode still calls transport.connect() on port 24678 even
+    // when hmr/ws are false; omit only that connect call so style/HMR exports stay intact.
+    app.get('/@vite/client', async (_req, res, next) => {
+      try {
+        const result = await vite.transformRequest('/@vite/client');
+        if (!result) {
+          next();
+          return;
+        }
+        const patched = result.code
+          .replace(
+            'transport.connect(createHMRHandler(handleMessage));',
+            '/* HMR WebSocket disabled in middlewareMode */'
+          )
+          .replace(
+            'setupForwardConsoleHandler(transport, forwardConsole);',
+            '/* Console WS forwarding disabled in middlewareMode */'
+          )
+          .replace(
+            'else throw new SendBeforeConnectError("send was called before connect");',
+            'else return;'
+          );
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.send(patched);
+      } catch {
+        next();
+      }
     });
     app.use(vite.middlewares);
   } else {

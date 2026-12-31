@@ -7,9 +7,14 @@
 
     <application
         android:allowBackup="true"
-        android:label="BLUE REWARDS"
+        android:label="Watch and earn money online"
         android:supportsRtl="true"
         android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+
+        <!-- AdMob App ID -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-6289088671754250~6217043961" />
 
         <activity
             android:name=".MainActivity"

@@ -197,9 +197,18 @@ export function WatchAdsModal({
               </h2>
               <p className="text-sm text-sky-100/80 leading-relaxed">
                 {statusMessage ||
-                  'Rewarded ads run inside the Android app or AppCreator24 build using Unity Ads once inventory is available for your placement.'}
+                  'Rewarded ads (+10 Coins) run inside your AppCreator24 Android app using Unity Ads once an ad is available.'}
               </p>
             </div>
+
+            <a
+              href={UNITY_ADS_CONFIG.appCreator24AppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full h-11 rounded-2xl bg-white/14 border border-white/25 text-xs font-bold text-sky-100 hover:bg-white/22 transition-colors inline-flex items-center justify-center gap-2"
+            >
+              Open AppCreator24 Android App
+            </a>
 
             <div className="grid grid-cols-2 gap-2.5">
               <button

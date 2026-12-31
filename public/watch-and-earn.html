@@ -1,0 +1,2237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#070b14" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>Watch and earn money online</title>
+    <style>
+      :root {
+        --bg: #060911;
+        --bg-elevated: #0d1424;
+        --card: rgba(15, 23, 42, 0.88);
+        --card-border: rgba(56, 189, 248, 0.16);
+        --text: #f8fafc;
+        --text-muted: #94a3b8;
+        --neon-cyan: #22d3ee;
+        --neon-green: #10b981;
+        --neon-green-bright: #34d399;
+        --neon-gold: #fbbf24;
+        --neon-violet: #8b5cf6;
+        --danger: #f43f5e;
+        --radius-lg: 22px;
+        --radius-md: 16px;
+        --radius-sm: 12px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+        background:
+          radial-gradient(circle at 15% 0%, rgba(34, 211, 238, 0.16), transparent 36%),
+          radial-gradient(circle at 85% 12%, rgba(139, 92, 246, 0.16), transparent 34%),
+          radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.12), transparent 40%),
+          var(--bg);
+        color: var(--text);
+        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.45;
+        overflow-x: hidden;
+      }
+
+      .app-shell {
+        width: 100%;
+        max-width: 440px;
+        min-height: 100dvh;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        padding-bottom: calc(82px + env(safe-area-inset-bottom));
+      }
+
+      /* Top Wallet Bar */
+      .wallet-bar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+        background: rgba(6, 9, 17, 0.86);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+      }
+
+      .wallet-bar-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .brand-title {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .brand-badge {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #22d3ee, #10b981);
+        color: #03151e;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 16px;
+        box-shadow: 0 0 18px rgba(34, 211, 238, 0.32);
+        flex-shrink: 0;
+      }
+
+      .brand-name {
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .brand-sub {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .coin-balance-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 7px 13px;
+        border-radius: 999px;
+        background: rgba(251, 191, 36, 0.11);
+        border: 1px solid rgba(251, 191, 36, 0.38);
+        box-shadow: 0 0 18px rgba(251, 191, 36, 0.14);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .coin-dot {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 30% 30%, #fef08a, #f59e0b);
+        color: #451a03;
+        font-size: 10px;
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .coin-balance-value {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--neon-gold);
+        white-space: nowrap;
+      }
+
+      .daily-progress-meta {
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .daily-progress-label {
+        color: #cbd5e1;
+      }
+
+      .daily-progress-count {
+        color: var(--neon-cyan);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .progress-track {
+        margin-top: 6px;
+        height: 7px;
+        width: 100%;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.16);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
+        box-shadow: 0 0 12px rgba(34, 211, 238, 0.45);
+        transition: width 0.35s ease;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* User Profile Strip inside Top Header */
+      .user-strip {
+        margin-top: 10px;
+        padding: 7px 10px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.78);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .user-identity {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .user-avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(34, 211, 238, 0.55);
+        object-fit: cover;
+        flex-shrink: 0;
+        background: linear-gradient(135deg, #0ea5e9, #10b981);
+      }
+
+      .user-avatar-fallback {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(34, 211, 238, 0.55);
+        background: linear-gradient(135deg, rgba(34, 211, 238, 0.25), rgba(16, 185, 129, 0.28));
+        color: #f8fafc;
+        font-size: 11px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .user-name-wrap {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .user-name {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.2;
+      }
+
+      .user-email-sub {
+        font-size: 10.5px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.2;
+      }
+
+      .logout-btn {
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        background: rgba(30, 41, 59, 0.72);
+        color: #cbd5e1;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 5px 10px;
+        border-radius: 9px;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+      }
+
+      .logout-btn:hover,
+      .logout-btn:focus-visible {
+        border-color: rgba(244, 63, 94, 0.55);
+        color: #fda4af;
+        background: rgba(244, 63, 94, 0.12);
+        outline: none;
+      }
+
+      /* Auth Loading & Login Screen */
+      .auth-screen {
+        width: 100%;
+        max-width: 440px;
+        min-height: 100dvh;
+        margin: 0 auto;
+        padding: calc(28px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .auth-card {
+        background: linear-gradient(165deg, rgba(15, 23, 42, 0.94), rgba(8, 13, 25, 0.96));
+        border: 1px solid rgba(56, 189, 248, 0.26);
+        border-radius: 26px;
+        padding: 30px 22px 26px;
+        box-shadow:
+          0 24px 60px rgba(0, 0, 0, 0.52),
+          0 0 42px rgba(34, 211, 238, 0.1);
+        text-align: center;
+      }
+
+      .auth-logo {
+        width: 58px;
+        height: 58px;
+        margin: 0 auto 16px;
+        border-radius: 18px;
+        background: linear-gradient(135deg, #22d3ee, #10b981);
+        color: #03151e;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        font-weight: 900;
+        box-shadow: 0 0 30px rgba(34, 211, 238, 0.38);
+      }
+
+      .auth-title {
+        font-size: 24px;
+        font-weight: 900;
+        letter-spacing: -0.025em;
+        color: var(--text);
+      }
+
+      .auth-sub {
+        margin-top: 8px;
+        font-size: 13.5px;
+        color: var(--text-muted);
+        line-height: 1.5;
+      }
+
+      .auth-perks {
+        margin: 22px 0;
+        display: grid;
+        gap: 9px;
+        text-align: left;
+      }
+
+      .auth-perk {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 13px;
+        background: rgba(6, 9, 17, 0.65);
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #e2e8f0;
+      }
+
+      .auth-perk-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 8px;
+        background: rgba(34, 211, 238, 0.14);
+        color: var(--neon-cyan);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        flex-shrink: 0;
+      }
+
+      .google-btn {
+        width: 100%;
+        height: 52px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 15px;
+        background: #f8fafc;
+        color: #0f172a;
+        font-size: 15px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 11px;
+        cursor: pointer;
+        box-shadow: 0 10px 28px rgba(34, 211, 238, 0.18);
+        transition: transform 0.14s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      }
+
+      .google-btn:hover:not(:disabled) {
+        box-shadow: 0 12px 32px rgba(34, 211, 238, 0.34);
+        transform: translateY(-1px);
+      }
+
+      .google-btn:active:not(:disabled) {
+        transform: scale(0.985);
+      }
+
+      .google-btn:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+
+      .auth-error {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(244, 63, 94, 0.12);
+        border: 1px solid rgba(244, 63, 94, 0.36);
+        color: #fda4af;
+        font-size: 12px;
+        font-weight: 600;
+        text-align: left;
+      }
+
+      .auth-footnote {
+        margin-top: 14px;
+        font-size: 11px;
+        color: #64748b;
+      }
+
+      .spinner {
+        width: 34px;
+        height: 34px;
+        margin: 0 auto 14px;
+        border-radius: 50%;
+        border: 3px solid rgba(34, 211, 238, 0.2);
+        border-top-color: var(--neon-cyan);
+        animation: nv-spin 0.8s linear infinite;
+      }
+
+      @keyframes nv-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Main Content */
+      main {
+        flex: 1;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .view {
+        display: none;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .view.active {
+        display: flex;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--card-border);
+        border-radius: var(--radius-lg);
+        padding: 18px;
+        box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42);
+      }
+
+      /* Watch & Earn Hero Card */
+      .earn-hero {
+        position: relative;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 90% 10%, rgba(34, 211, 238, 0.2), transparent 45%),
+          radial-gradient(circle at 10% 90%, rgba(16, 185, 129, 0.18), transparent 45%),
+          rgba(13, 20, 36, 0.94);
+        border-color: rgba(34, 211, 238, 0.28);
+      }
+
+      .earn-eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--neon-cyan);
+      }
+
+      .earn-title {
+        margin-top: 6px;
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+      }
+
+      .earn-desc {
+        margin-top: 6px;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .earn-reward-strip {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .mini-stat {
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        background: rgba(6, 9, 17, 0.62);
+        border: 1px solid rgba(148, 163, 184, 0.14);
+      }
+
+      .mini-stat-label {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+      }
+
+      .mini-stat-value {
+        margin-top: 2px;
+        font-size: 16px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .mini-stat-value.cyan {
+        color: var(--neon-cyan);
+      }
+
+      .mini-stat-value.green {
+        color: var(--neon-green-bright);
+      }
+
+      .watch-btn {
+        margin-top: 16px;
+        width: 100%;
+        min-height: 54px;
+        border: none;
+        border-radius: var(--radius-md);
+        background: linear-gradient(135deg, #06b6d4, #10b981);
+        color: #03151e;
+        font-size: 16px;
+        font-weight: 900;
+        letter-spacing: -0.01em;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        cursor: pointer;
+        box-shadow: 0 0 24px rgba(16, 185, 129, 0.36);
+        transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+      }
+
+      .watch-btn:hover:not(:disabled) {
+        filter: brightness(1.08);
+      }
+
+      .watch-btn:active:not(:disabled) {
+        transform: scale(0.985);
+      }
+
+      .watch-btn:disabled {
+        background: rgba(51, 65, 85, 0.72);
+        color: #94a3b8;
+        box-shadow: none;
+        cursor: not-allowed;
+      }
+
+      .limit-banner {
+        margin-top: 12px;
+        padding: 12px 14px;
+        border-radius: var(--radius-sm);
+        background: rgba(244, 63, 94, 0.12);
+        border: 1px solid rgba(244, 63, 94, 0.35);
+        color: #fda4af;
+        font-size: 12.5px;
+        font-weight: 600;
+        text-align: center;
+        display: none;
+      }
+
+      .limit-banner.visible {
+        display: block;
+      }
+
+      .limit-countdown {
+        display: block;
+        margin-top: 4px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 14px;
+        font-weight: 800;
+        color: #ffffff;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* 24 Slots Grid */
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .section-title {
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+      }
+
+      .section-meta {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--neon-green-bright);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .slots-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+
+      .ad-slot {
+        min-height: 48px;
+        border-radius: 12px;
+        background: rgba(6, 9, 17, 0.65);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #64748b;
+        font-variant-numeric: tabular-nums;
+        transition: all 0.25s ease;
+      }
+
+      .ad-slot.completed {
+        background: rgba(16, 185, 129, 0.16);
+        border-color: rgba(52, 211, 153, 0.62);
+        color: var(--neon-green-bright);
+        box-shadow: 0 0 14px rgba(16, 185, 129, 0.2);
+      }
+
+      .ad-slot.next {
+        border-color: rgba(34, 211, 238, 0.58);
+        color: var(--neon-cyan);
+        background: rgba(34, 211, 238, 0.08);
+      }
+
+      .slot-sub {
+        font-size: 9.5px;
+        font-weight: 600;
+        opacity: 0.85;
+      }
+
+      /* Recent Earnings */
+      .earnings-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .earning-item {
+        padding: 11px 12px;
+        border-radius: var(--radius-sm);
+        background: rgba(6, 9, 17, 0.62);
+        border: 1px solid rgba(148, 163, 184, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .earning-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .earning-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        color: var(--neon-green-bright);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 13px;
+        flex-shrink: 0;
+      }
+
+      .earning-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .earning-time {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .earning-amount {
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--neon-green-bright);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .empty-state {
+        padding: 18px 12px;
+        text-align: center;
+        font-size: 12.5px;
+        color: var(--text-muted);
+        border-radius: var(--radius-sm);
+        border: 1px dashed rgba(148, 163, 184, 0.22);
+      }
+
+      /* Wallet Tab */
+      .wallet-hero-amount {
+        font-size: 34px;
+        font-weight: 900;
+        letter-spacing: -0.03em;
+        color: var(--neon-gold);
+        font-variant-numeric: tabular-nums;
+        margin-top: 6px;
+      }
+
+      .wallet-convert-row {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .tier-list {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .tier-card {
+        padding: 12px 14px;
+        border-radius: var(--radius-sm);
+        background: rgba(6, 9, 17, 0.66);
+        border: 1px solid rgba(56, 189, 248, 0.16);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .tier-name {
+        font-size: 13.5px;
+        font-weight: 800;
+      }
+
+      .tier-req {
+        font-size: 11.5px;
+        color: var(--text-muted);
+        margin-top: 2px;
+      }
+
+      .tier-tag {
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: rgba(139, 92, 246, 0.18);
+        border: 1px solid rgba(139, 92, 246, 0.42);
+        color: #ddd6fe;
+        white-space: nowrap;
+      }
+
+      .tier-tag.ready {
+        background: rgba(16, 185, 129, 0.18);
+        border-color: rgba(52, 211, 153, 0.52);
+        color: var(--neon-green-bright);
+      }
+
+      .mock-note {
+        margin-top: 12px;
+        font-size: 11.5px;
+        color: var(--text-muted);
+        text-align: center;
+      }
+
+      /* Bottom Navigation */
+      .bottom-nav {
+        position: fixed;
+        left: 50%;
+        bottom: 0;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 440px;
+        padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
+        background: rgba(6, 9, 17, 0.92);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-top: 1px solid rgba(56, 189, 248, 0.16);
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        z-index: 30;
+      }
+
+      .nav-btn {
+        min-height: 46px;
+        border: 1px solid transparent;
+        border-radius: 14px;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .nav-btn.active {
+        background: rgba(34, 211, 238, 0.13);
+        border-color: rgba(34, 211, 238, 0.42);
+        color: var(--neon-cyan);
+        box-shadow: 0 0 16px rgba(34, 211, 238, 0.16);
+      }
+
+      /* Rewarded Ad Modal */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: rgba(2, 6, 23, 0.92);
+        backdrop-filter: blur(10px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .ad-modal {
+        width: 100%;
+        max-width: 390px;
+        border-radius: 26px;
+        background: #0d1424;
+        border: 1px solid rgba(34, 211, 238, 0.36);
+        box-shadow: 0 0 42px rgba(34, 211, 238, 0.18);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        text-align: center;
+      }
+
+      .ad-modal-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .ad-tag {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--neon-cyan);
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(34, 211, 238, 0.12);
+        border: 1px solid rgba(34, 211, 238, 0.35);
+      }
+
+      .ad-timer-pill {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--neon-gold);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ad-video-stage {
+        position: relative;
+        height: 210px;
+        border-radius: 18px;
+        background:
+          radial-gradient(circle at 50% 35%, rgba(34, 211, 238, 0.25), transparent 56%),
+          linear-gradient(160deg, #0b1222, #111c36);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 16px;
+      }
+
+      .countdown-ring {
+        width: 88px;
+        height: 88px;
+        position: relative;
+      }
+
+      .countdown-ring svg {
+        transform: rotate(-90deg);
+        width: 88px;
+        height: 88px;
+      }
+
+      .countdown-ring-num {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        font-weight: 900;
+        color: #ffffff;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ad-stage-title {
+        font-size: 15px;
+        font-weight: 800;
+        color: #ffffff;
+      }
+
+      .ad-stage-sub {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .ad-close-btn {
+        min-height: 48px;
+        width: 100%;
+        border: 1px solid rgba(52, 211, 153, 0.55);
+        border-radius: 14px;
+        background: linear-gradient(135deg, #10b981, #22d3ee);
+        color: #03151e;
+        font-size: 14.5px;
+        font-weight: 900;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .ad-close-btn:disabled {
+        background: rgba(30, 41, 59, 0.9);
+        border-color: rgba(148, 163, 184, 0.22);
+        color: #64748b;
+        cursor: not-allowed;
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        top: calc(14px + env(safe-area-inset-top));
+        left: 50%;
+        transform: translate(-50%, -20px);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 90;
+        padding: 11px 18px;
+        border-radius: 999px;
+        background: rgba(6, 78, 59, 0.96);
+        border: 1px solid rgba(52, 211, 153, 0.7);
+        color: #ecfdf5;
+        font-size: 13.5px;
+        font-weight: 800;
+        box-shadow: 0 0 24px rgba(16, 185, 129, 0.42);
+        transition: opacity 0.25s ease, transform 0.25s ease;
+        white-space: nowrap;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Auth Checking Screen -->
+    <section id="authLoadingScreen" class="auth-screen" aria-live="polite">
+      <div class="auth-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <div class="auth-title" style="font-size: 18px">Loading…</div>
+        <p class="auth-sub">Syncing your reward wallet securely.</p>
+      </div>
+    </section>
+
+    <!-- One-Tap Google Sign-In Screen (No email/password forms) -->
+    <section id="loginScreen" class="auth-screen hidden" aria-label="Sign in">
+      <div class="auth-card">
+        <div class="auth-logo" aria-hidden="true">NV</div>
+        <h1 class="auth-title" style="font-size: 21px">Watch and earn money online</h1>
+        <p class="auth-sub">
+          Sign in with Google to save your coins, track all 24 daily ads, and keep your
+          progress synced across devices.
+        </p>
+
+        <div class="auth-perks">
+          <div class="auth-perk">
+            <span class="auth-perk-icon" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </span>
+            <span>Earn +10 Coins for every 5-second video ad</span>
+          </div>
+          <div class="auth-perk">
+            <span class="auth-perk-icon" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </span>
+            <span>24 daily ad slots with automatic midnight reset</span>
+          </div>
+          <div class="auth-perk">
+            <span class="auth-perk-icon" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+              </svg>
+            </span>
+            <span>Instant cloud backup linked to your Google account</span>
+          </div>
+        </div>
+
+        <button id="googleSignInBtn" type="button" class="google-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="#EA4335"
+              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+            />
+            <path
+              fill="#4285F4"
+              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+            />
+          </svg>
+          <span id="googleSignInLabel">Continue with Google</span>
+        </button>
+
+        <button id="redirectSignInBtn" type="button" class="google-btn hidden" style="margin-top:10px;background:rgba(255,255,255,0.06);color:#e5edff;border:1px solid rgba(148,163,184,0.35);">
+          <span>Sign in with Redirect instead</span>
+        </button>
+
+        <div id="authError" class="auth-error hidden" role="alert"></div>
+        <p class="auth-footnote">One-tap Google Sign-In · No password required</p>
+      </div>
+    </section>
+
+    <div id="appShell" class="app-shell hidden">
+      <!-- 1. Top Wallet Bar -->
+      <header class="wallet-bar">
+        <div class="wallet-bar-row">
+          <div class="brand-title">
+            <div class="brand-badge" aria-hidden="true">NV</div>
+            <div>
+              <div class="brand-name" style="font-size: 13.5px">Watch &amp; Earn</div>
+              <div class="brand-sub">Watch &amp; Earn Rewards</div>
+            </div>
+          </div>
+
+          <div class="coin-balance-box" aria-live="polite">
+            <span class="coin-dot" aria-hidden="true">C</span>
+            <span id="coinBalanceText" class="coin-balance-value">0 Coins</span>
+          </div>
+        </div>
+
+        <!-- Signed-in Google Profile Strip -->
+        <div class="user-strip">
+          <div class="user-identity">
+            <img
+              id="userAvatarImg"
+              class="user-avatar hidden"
+              alt="Profile picture"
+              referrerpolicy="no-referrer"
+            />
+            <div id="userAvatarFallback" class="user-avatar-fallback" aria-hidden="true">U</div>
+            <div class="user-name-wrap">
+              <span id="userDisplayName" class="user-name">Google User</span>
+              <span id="userEmailText" class="user-email-sub"></span>
+            </div>
+          </div>
+          <button id="logoutBtn" type="button" class="logout-btn">Logout</button>
+        </div>
+
+        <div class="daily-progress-meta">
+          <span id="dailyAdLabel" class="daily-progress-label">
+            Ads Watched Today: 0 / 24
+          </span>
+          <span id="dailyPercentText" class="daily-progress-count">0%</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="dailyProgressFill" class="progress-fill"></div>
+        </div>
+      </header>
+
+      <main>
+        <!-- EARN VIEW -->
+        <section id="viewEarn" class="view active" aria-label="Watch and Earn">
+          <!-- 2. Watch & Earn Main Card -->
+          <div class="card earn-hero">
+            <div class="earn-eyebrow">Daily Video Rewards</div>
+            <h1 class="earn-title">Watch Short Ads, Collect Coins</h1>
+            <p class="earn-desc">
+              Complete a 5-second rewarded video ad to earn
+              <strong>+10 Coins</strong> instantly. Up to 24 ads every day.
+            </p>
+
+            <div class="earn-reward-strip">
+              <div class="mini-stat">
+                <div class="mini-stat-label">Reward / Ad</div>
+                <div class="mini-stat-value cyan">+10 Coins</div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-stat-label">Remaining Today</div>
+                <div id="remainingAdsText" class="mini-stat-value green">24 Ads</div>
+              </div>
+            </div>
+
+            <button id="watchAdBtn" type="button" class="watch-btn">
+              <span aria-hidden="true">▶</span>
+              <span>Watch Ad (+10 Coins)</span>
+            </button>
+
+            <div id="limitBanner" class="limit-banner" role="status">
+              Daily limit reached! Come back tomorrow.
+              <span id="midnightCountdown" class="limit-countdown">
+                Resets in 00:00:00
+              </span>
+            </div>
+          </div>
+
+          <!-- 3. 24 Ads Daily Limit Grid -->
+          <div class="card">
+            <div class="section-head">
+              <h2 class="section-title">Daily Ad Progress (24 Slots)</h2>
+              <span id="slotsCompletedText" class="section-meta">0 / 24 Done</span>
+            </div>
+            <div id="slotsGrid" class="slots-grid" aria-label="24 Daily Ad Slots"></div>
+          </div>
+
+          <!-- 4A. Recent Earnings List -->
+          <div class="card">
+            <div class="section-head">
+              <h2 class="section-title">Recent Earnings</h2>
+              <span id="historyCountText" class="section-meta">0 entries</span>
+            </div>
+            <div id="recentEarningsList" class="earnings-list"></div>
+          </div>
+        </section>
+
+        <!-- WALLET VIEW -->
+        <section id="viewWallet" class="view" aria-label="Wallet and Redemption">
+          <div class="card earn-hero">
+            <div class="earn-eyebrow">Mock Reward Balance</div>
+            <div id="walletCoinsText" class="wallet-hero-amount">0 Coins</div>
+            <p class="earn-desc">
+              Preview how your earned coins convert into reward value (mock display only).
+            </p>
+
+            <div class="wallet-convert-row">
+              <div class="mini-stat">
+                <div class="mini-stat-label">INR Estimate</div>
+                <div id="walletInrValue" class="mini-stat-value green">₹0.00</div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-stat-label">USD Estimate</div>
+                <div id="walletUsdValue" class="mini-stat-value cyan">$0.000</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <h2 class="section-title">Redemption Milestones</h2>
+              <span class="section-meta">100 Coins = ₹1</span>
+            </div>
+            <div id="rewardTiers" class="tier-list"></div>
+            <p class="mock-note">
+              Display preview only — real payouts are not executed on this page.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <h2 class="section-title">All Recent Earnings</h2>
+              <span id="walletHistoryCount" class="section-meta">0 entries</span>
+            </div>
+            <div id="walletEarningsList" class="earnings-list"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Tabs -->
+      <nav class="bottom-nav" aria-label="Primary navigation">
+        <button
+          id="tabEarn"
+          type="button"
+          class="nav-btn active"
+          aria-selected="true"
+        >
+          <span aria-hidden="true">⚡</span>
+          <span>Earn</span>
+        </button>
+        <button
+          id="tabWallet"
+          type="button"
+          class="nav-btn"
+          aria-selected="false"
+        >
+          <span aria-hidden="true">💼</span>
+          <span>Wallet</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Simulated 5-Second Rewarded Video Ad Modal -->
+    <div
+      id="adModalBackdrop"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Rewarded Video Ad"
+    >
+      <div class="ad-modal">
+        <div class="ad-modal-top">
+          <span class="ad-tag">Rewarded Video</span>
+          <span id="adTimerPill" class="ad-timer-pill">5s left</span>
+        </div>
+
+        <div class="ad-video-stage">
+          <div class="countdown-ring" aria-hidden="true">
+            <svg viewBox="0 0 88 88">
+              <circle
+                cx="44"
+                cy="44"
+                r="38"
+                stroke="rgba(148,163,184,0.22)"
+                stroke-width="6"
+                fill="none"
+              />
+              <circle
+                id="countdownArc"
+                cx="44"
+                cy="44"
+                r="38"
+                stroke="#22d3ee"
+                stroke-width="6"
+                stroke-linecap="round"
+                fill="none"
+                stroke-dasharray="238.76"
+                stroke-dashoffset="0"
+              />
+            </svg>
+            <div id="countdownNumber" class="countdown-ring-num">5</div>
+          </div>
+          <div id="adStageTitle" class="ad-stage-title">Playing Sponsored Video…</div>
+          <div id="adStageSub" class="ad-stage-sub">
+            Watch until the timer hits 0 to unlock +10 Coins.
+          </div>
+        </div>
+
+        <button id="adCloseBtn" type="button" class="ad-close-btn" disabled>
+          Close available in 5s
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite">
+      +10 Coins Added!
+    </div>
+
+    <script type="module">
+      // =========================================================================
+      // 1. Modular Firebase v11 SDK Imports (App, Auth, Firestore)
+      // =========================================================================
+      import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+      import {
+        getAuth,
+        getRedirectResult,
+        GoogleAuthProvider,
+        onAuthStateChanged,
+        signInWithPopup,
+        signInWithRedirect,
+        signOut,
+      } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+      import {
+        getFirestore,
+        doc,
+        getDocFromServer,
+        onSnapshot,
+        setDoc,
+        updateDoc,
+        serverTimestamp,
+      } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+      // =========================================================================
+      // 2. Firebase Configuration Object
+      // Pre-filled with your current workspace project so sign-in & sync work
+      // right away. Replace these values with your own Firebase project keys
+      // if you host this file separately (remove firestoreDatabaseId to use the
+      // default Firestore database).
+      // =========================================================================
+      // App & Ad Network Configuration
+      const APP_META = {
+        appName: 'Watch and earn money online',
+        packageName: 'com.earningapp.app',
+        unityGameId: '800556992',
+        admobAppId: 'ca-app-pub-6289088671754250~6217043961',
+      };
+      window.APP_META = APP_META;
+
+      // Active workspace Firebase Web config (keeps live AI Studio Firestore working).
+      const firebaseConfig = {
+        // Your Firebase Web API Key
+        apiKey: 'AIzaSyAVnfEdjZTBne1rdYwk-iJ04j6aiHk8rDk',
+        // Your Firebase Auth Domain (e.g., your-app.firebaseapp.com)
+        authDomain: 'alpine-arbor-w4cnq.firebaseapp.com',
+        // Your Firebase Project ID
+        projectId: 'alpine-arbor-w4cnq',
+        // Your Firebase Storage Bucket (e.g., your-app.firebasestorage.app)
+        storageBucket: 'alpine-arbor-w4cnq.firebasestorage.app',
+        // Your Firebase Cloud Messaging Sender ID
+        messagingSenderId: '232471049822',
+        // Your Firebase Web App ID
+        appId: '1:232471049822:web:b7d13ee0a16815c4f3e6cf',
+        // Optional: Named Firestore database ID (leave '' for the default DB)
+        firestoreDatabaseId: 'ai-studio-watchandearnmone-f0541be0-f803-434b-878b-337a26744c84',
+      };
+
+      /*
+       * Extracted from your attached google-services.json (Android config).
+       * To switch this web page to your own Firebase project, register a Web App
+       * inside "watch-and-earn-money-onl-11bb9", paste its web appId below,
+       * copy these fields into firebaseConfig above, and set firestoreDatabaseId: ''.
+       *
+       * const USER_GOOGLE_SERVICES_CONFIG = {
+       *   apiKey: 'AIzaSyCjeu2pHkIJqAbFlj9F1jqg5mB9eb1Ty6s',
+       *   authDomain: 'watch-and-earn-money-onl-11bb9.firebaseapp.com',
+       *   databaseURL: 'https://watch-and-earn-money-onl-11bb9-default-rtdb.firebaseio.com',
+       *   projectId: 'watch-and-earn-money-onl-11bb9',
+       *   storageBucket: 'watch-and-earn-money-onl-11bb9.firebasestorage.app',
+       *   messagingSenderId: '872605641516',
+       *   appId: 'PASTE_YOUR_WEB_APP_ID_HERE', // Android ID in JSON: 1:872605641516:android:f0957ce4f8fffd07cb5a89
+       *   firestoreDatabaseId: '',
+       * };
+       */
+
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = firebaseConfig.firestoreDatabaseId
+        ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+        : getFirestore(app);
+      const googleProvider = new GoogleAuthProvider();
+      googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+      // Canonical error types & structured Firestore error handler
+      const OperationType = {
+        CREATE: 'create',
+        UPDATE: 'update',
+        DELETE: 'delete',
+        LIST: 'list',
+        GET: 'get',
+        WRITE: 'write',
+      };
+
+      function handleFirestoreError(error, operationType, path) {
+        const user = auth.currentUser;
+        const errInfo = {
+          error: error instanceof Error ? error.message : String(error),
+          authInfo: {
+            userId: user ? user.uid : null,
+            email: user ? user.email : null,
+            emailVerified: user ? user.emailVerified : null,
+            isAnonymous: user ? user.isAnonymous : null,
+            tenantId: user ? user.tenantId : null,
+            providerInfo:
+              user && Array.isArray(user.providerData)
+                ? user.providerData.map((p) => ({
+                    providerId: p.providerId,
+                    email: p.email,
+                  }))
+                : [],
+          },
+          operationType,
+          path,
+        };
+        console.error('Firestore Error:', JSON.stringify(errInfo));
+        return errInfo;
+      }
+
+      // Startup connection validation
+      async function testConnection() {
+        try {
+          await getDocFromServer(doc(db, 'test', 'connection'));
+        } catch (error) {
+          if (error instanceof Error && error.message.includes('the client is offline')) {
+            console.error('Please check your Firebase configuration.');
+          }
+        }
+      }
+      testConnection();
+
+      // =========================================================================
+      // 3. App Constants & State
+      // =========================================================================
+      const DAILY_LIMIT = 24;
+      const REWARD_PER_AD = 10;
+      const MAX_RECENT_EARNINGS = 20;
+      const AD_DURATION_SECONDS = 5;
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 38;
+      const COINS_PER_INR = 100;
+      const INR_TO_USD = 0.012;
+
+      const REWARD_TIERS = [
+        { label: '₹10 UPI Voucher', coins: 1000 },
+        { label: '₹50 Gift Card', coins: 5000 },
+        { label: '₹100 Bank Credit', coins: 10000 },
+      ];
+
+      function getTodayKey() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function createDefaultState() {
+        return {
+          displayName: '',
+          email: '',
+          coins: 0,
+          adsWatchedToday: 0,
+          lastResetDate: getTodayKey(),
+          recentEarnings: [],
+        };
+      }
+
+      let currentUser = null;
+      let userDocUnsubscribe = null;
+      let state = createDefaultState();
+      let docExists = false;
+      let initInFlightUid = null;
+      let resetInFlightKey = null;
+      let rewardWriteInFlight = false;
+      let adTimerId = null;
+      let toastTimerId = null;
+      let isAdOpen = false;
+
+      // DOM references
+      const elAuthLoading = document.getElementById('authLoadingScreen');
+      const elLoginScreen = document.getElementById('loginScreen');
+      const elGoogleSignInBtn = document.getElementById('googleSignInBtn');
+      const elGoogleSignInLabel = document.getElementById('googleSignInLabel');
+      const elRedirectSignInBtn = document.getElementById('redirectSignInBtn');
+      const elAuthError = document.getElementById('authError');
+      const elAppShell = document.getElementById('appShell');
+      let authInFlight = false;
+
+      const elUserAvatarImg = document.getElementById('userAvatarImg');
+      const elUserAvatarFallback = document.getElementById('userAvatarFallback');
+      const elUserDisplayName = document.getElementById('userDisplayName');
+      const elUserEmailText = document.getElementById('userEmailText');
+      const elLogoutBtn = document.getElementById('logoutBtn');
+
+      const elCoinBalance = document.getElementById('coinBalanceText');
+      const elDailyAdLabel = document.getElementById('dailyAdLabel');
+      const elDailyPercent = document.getElementById('dailyPercentText');
+      const elDailyFill = document.getElementById('dailyProgressFill');
+      const elRemainingAds = document.getElementById('remainingAdsText');
+      const elWatchBtn = document.getElementById('watchAdBtn');
+      const elLimitBanner = document.getElementById('limitBanner');
+      const elMidnightCountdown = document.getElementById('midnightCountdown');
+      const elSlotsCompleted = document.getElementById('slotsCompletedText');
+      const elSlotsGrid = document.getElementById('slotsGrid');
+      const elHistoryCount = document.getElementById('historyCountText');
+      const elRecentList = document.getElementById('recentEarningsList');
+
+      const elWalletCoins = document.getElementById('walletCoinsText');
+      const elWalletInr = document.getElementById('walletInrValue');
+      const elWalletUsd = document.getElementById('walletUsdValue');
+      const elRewardTiers = document.getElementById('rewardTiers');
+      const elWalletHistoryCount = document.getElementById('walletHistoryCount');
+      const elWalletList = document.getElementById('walletEarningsList');
+
+      const elTabEarn = document.getElementById('tabEarn');
+      const elTabWallet = document.getElementById('tabWallet');
+      const elViewEarn = document.getElementById('viewEarn');
+      const elViewWallet = document.getElementById('viewWallet');
+
+      const elModal = document.getElementById('adModalBackdrop');
+      const elTimerPill = document.getElementById('adTimerPill');
+      const elCountdownNum = document.getElementById('countdownNumber');
+      const elCountdownArc = document.getElementById('countdownArc');
+      const elStageTitle = document.getElementById('adStageTitle');
+      const elStageSub = document.getElementById('adStageSub');
+      const elCloseBtn = document.getElementById('adCloseBtn');
+      const elToast = document.getElementById('toast');
+
+      // =========================================================================
+      // 4. Helper Functions
+      // =========================================================================
+      function safePhotoUrl(url) {
+        if (typeof url !== 'string') return '';
+        const trimmed = url.trim();
+        if (trimmed.length > 500) return '';
+        return /^https?:\/\/\S+$/i.test(trimmed) ? trimmed : '';
+      }
+
+      function getInitials(name, email) {
+        const source = (name || email || 'U').trim();
+        const parts = source.split(/\s+/).filter(Boolean);
+        if (parts.length >= 2) {
+          return (parts[0][0] + parts[1][0]).toUpperCase();
+        }
+        return source.slice(0, 2).toUpperCase();
+      }
+
+      function makeCardLast4(uid) {
+        let sum = 0;
+        for (let i = 0; i < uid.length; i += 1) {
+          sum = (sum * 31 + uid.charCodeAt(i)) % 10000;
+        }
+        return String(sum).padStart(4, '0');
+      }
+
+      function makeReferralCode(uid) {
+        const cleaned = uid.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        return ('NV' + cleaned + '2026').slice(0, 10);
+      }
+
+      function formatTimestamp(value) {
+        const d = value ? new Date(value) : new Date();
+        if (Number.isNaN(d.getTime())) return '';
+        return d.toLocaleString(undefined, {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      }
+
+      function getTimeUntilMidnight() {
+        const now = new Date();
+        const midnight = new Date(now);
+        midnight.setHours(24, 0, 0, 0);
+        const diffSec = Math.max(0, Math.floor((midnight.getTime() - now.getTime()) / 1000));
+        const h = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+        const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+        const s = String(diffSec % 60).padStart(2, '0');
+        return `${h}:${m}:${s}`;
+      }
+
+      function sanitizeEarningsList(list) {
+        if (!Array.isArray(list)) return [];
+        return list
+          .filter((item) => item && typeof item === 'object')
+          .slice(0, MAX_RECENT_EARNINGS)
+          .map((item) => ({
+            coins: Number.isInteger(item.coins) && item.coins === 10 ? 10 : REWARD_PER_AD,
+            label:
+              typeof item.label === 'string' && item.label.trim()
+                ? item.label.trim().slice(0, 80)
+                : '+10 Coins (Ad Watched)',
+            timestamp:
+              typeof item.timestamp === 'string' && item.timestamp.length >= 10
+                ? item.timestamp.slice(0, 40)
+                : typeof item.ts === 'number'
+                  ? new Date(item.ts).toISOString()
+                  : new Date().toISOString(),
+          }));
+      }
+
+      function showToast(message, isError = false) {
+        elToast.textContent = message;
+        elToast.style.background = isError
+          ? 'linear-gradient(135deg, #f43f5e, #e11d48)'
+          : '';
+        elToast.style.color = isError ? '#ffffff' : '';
+        elToast.classList.add('show');
+        if (toastTimerId) clearTimeout(toastTimerId);
+        toastTimerId = setTimeout(() => {
+          elToast.classList.remove('show');
+        }, 2800);
+      }
+
+      function showAuthError(message) {
+        if (!message) {
+          elAuthError.classList.add('hidden');
+          elAuthError.textContent = '';
+          return;
+        }
+        elAuthError.textContent = message;
+        elAuthError.classList.remove('hidden');
+      }
+
+      function updateUserHeader(user) {
+        const displayName = (user && user.displayName) || state.displayName || 'Google User';
+        const email = (user && user.email) || state.email || '';
+        const photo = safePhotoUrl(user ? user.photoURL : '');
+
+        elUserDisplayName.textContent = displayName;
+        elUserEmailText.textContent = email;
+        elUserAvatarFallback.textContent = getInitials(displayName, email);
+
+        if (photo) {
+          elUserAvatarImg.src = photo;
+          elUserAvatarImg.classList.remove('hidden');
+          elUserAvatarFallback.classList.add('hidden');
+        } else {
+          elUserAvatarImg.classList.add('hidden');
+          elUserAvatarFallback.classList.remove('hidden');
+        }
+      }
+
+      elUserAvatarImg.addEventListener('error', () => {
+        elUserAvatarImg.classList.add('hidden');
+        elUserAvatarFallback.classList.remove('hidden');
+      });
+
+      // =========================================================================
+      // 5. Rendering
+      // =========================================================================
+      function renderHistoryList(container, items) {
+        container.textContent = '';
+        if (!items.length) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = 'No earnings yet. Watch your first ad above to earn +10 Coins!';
+          container.appendChild(empty);
+          return;
+        }
+
+        items.forEach((entry) => {
+          const row = document.createElement('div');
+          row.className = 'earning-item';
+
+          const left = document.createElement('div');
+          left.className = 'earning-left';
+
+          const icon = document.createElement('div');
+          icon.className = 'earning-icon';
+          icon.textContent = '✓';
+
+          const textWrap = document.createElement('div');
+          textWrap.style.minWidth = '0';
+
+          const title = document.createElement('div');
+          title.className = 'earning-title';
+          title.textContent = entry.label || '+10 Coins (Ad Watched)';
+
+          const time = document.createElement('div');
+          time.className = 'earning-time';
+          time.textContent = formatTimestamp(entry.timestamp || entry.ts);
+
+          textWrap.appendChild(title);
+          textWrap.appendChild(time);
+          left.appendChild(icon);
+          left.appendChild(textWrap);
+
+          const amt = document.createElement('div');
+          amt.className = 'earning-amount';
+          amt.textContent = '+' + String(entry.coins || REWARD_PER_AD);
+
+          row.appendChild(left);
+          row.appendChild(amt);
+          container.appendChild(row);
+        });
+      }
+
+      function renderSlots() {
+        elSlotsGrid.textContent = '';
+        for (let i = 1; i <= DAILY_LIMIT; i += 1) {
+          const slot = document.createElement('div');
+          const isDone = i <= state.adsWatchedToday;
+          const isNext = i === state.adsWatchedToday + 1 && state.adsWatchedToday < DAILY_LIMIT;
+          slot.className = 'ad-slot' + (isDone ? ' completed' : isNext ? ' next' : '');
+
+          const label = document.createElement('span');
+          label.textContent = 'Ad ' + i;
+
+          const sub = document.createElement('span');
+          sub.className = 'slot-sub';
+          sub.textContent = isDone ? '✓ Done' : isNext ? 'Next' : '+10';
+
+          slot.appendChild(label);
+          slot.appendChild(sub);
+          elSlotsGrid.appendChild(slot);
+        }
+      }
+
+      function renderWalletTiers() {
+        elRewardTiers.textContent = '';
+        REWARD_TIERS.forEach((tier) => {
+          const card = document.createElement('div');
+          card.className = 'tier-card';
+
+          const info = document.createElement('div');
+          const name = document.createElement('div');
+          name.className = 'tier-name';
+          name.textContent = tier.label;
+
+          const req = document.createElement('div');
+          req.className = 'tier-req';
+          const pct = Math.min(100, Math.round((state.coins / tier.coins) * 100));
+          req.textContent = `${tier.coins.toLocaleString()} Coins · ${pct}% reached`;
+
+          info.appendChild(name);
+          info.appendChild(req);
+
+          const tag = document.createElement('span');
+          const unlocked = state.coins >= tier.coins;
+          tag.className = 'tier-tag' + (unlocked ? ' ready' : '');
+          tag.textContent = unlocked ? 'Eligible (Mock)' : 'Locked';
+
+          card.appendChild(info);
+          card.appendChild(tag);
+          elRewardTiers.appendChild(card);
+        });
+      }
+
+      function render() {
+        const watched = Math.min(DAILY_LIMIT, Math.max(0, state.adsWatchedToday));
+        const remaining = Math.max(0, DAILY_LIMIT - watched);
+        const pct = Math.round((watched / DAILY_LIMIT) * 100);
+        const limitReached = watched >= DAILY_LIMIT;
+
+        elCoinBalance.textContent = `${state.coins.toLocaleString()} Coins`;
+        elDailyAdLabel.textContent = `Ads Watched Today: ${watched} / ${DAILY_LIMIT}`;
+        elDailyPercent.textContent = `${pct}%`;
+        elDailyFill.style.width = `${pct}%`;
+        elRemainingAds.textContent = `${remaining} ${remaining === 1 ? 'Ad' : 'Ads'}`;
+        elSlotsCompleted.textContent = `${watched} / ${DAILY_LIMIT} Done`;
+
+        elWatchBtn.disabled = limitReached || rewardWriteInFlight || !currentUser;
+        if (limitReached) {
+          elWatchBtn.querySelector('span:last-child').textContent = 'Daily Limit Reached (24/24)';
+          elLimitBanner.classList.add('visible');
+          elMidnightCountdown.textContent = `Resets in ${getTimeUntilMidnight()}`;
+        } else if (rewardWriteInFlight) {
+          elWatchBtn.querySelector('span:last-child').textContent = 'Saving Reward…';
+          elLimitBanner.classList.remove('visible');
+        } else {
+          elWatchBtn.querySelector('span:last-child').textContent = `Watch Ad (+${REWARD_PER_AD} Coins)`;
+          elLimitBanner.classList.remove('visible');
+        }
+
+        const inr = state.coins / COINS_PER_INR;
+        const usd = inr * INR_TO_USD;
+        elWalletCoins.textContent = `${state.coins.toLocaleString()} Coins`;
+        elWalletInr.textContent = `₹${inr.toFixed(2)}`;
+        elWalletUsd.textContent = `$${usd.toFixed(3)}`;
+
+        const countLabel = `${state.recentEarnings.length} ${
+          state.recentEarnings.length === 1 ? 'entry' : 'entries'
+        }`;
+        elHistoryCount.textContent = countLabel;
+        elWalletHistoryCount.textContent = countLabel;
+
+        renderSlots();
+        renderWalletTiers();
+        renderHistoryList(elRecentList, state.recentEarnings.slice(0, 10));
+        renderHistoryList(elWalletList, state.recentEarnings);
+      }
+
+      // =========================================================================
+      // 6. Firestore Real-Time Sync & Daily Reset Logic
+      // =========================================================================
+      async function initializeUserDocument(user) {
+        if (initInFlightUid === user.uid) return;
+        initInFlightUid = user.uid;
+        const today = getTodayKey();
+        const path = `users/${user.uid}`;
+        try {
+          await setDoc(doc(db, 'users', user.uid), {
+            uid: user.uid,
+            displayName: (user.displayName || 'Player').slice(0, 80),
+            email: (user.email || '').slice(0, 120),
+            photoURL: safePhotoUrl(user.photoURL),
+            balance: 0,
+            totalEarned: 0,
+            adsWatched: 0,
+            cardLast4: makeCardLast4(user.uid),
+            referralCode: makeReferralCode(user.uid),
+            upiId: '',
+            bankHolderName: '',
+            bankAccountNumber: '',
+            bankIfsc: '',
+            bankName: '',
+            coins: 0,
+            adsWatchedToday: 0,
+            lastResetDate: today,
+            recentEarnings: [],
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.CREATE, path);
+          showToast('Could not initialize account. Please retry.', true);
+        } finally {
+          initInFlightUid = null;
+        }
+      }
+
+      async function resetDailyCounterInFirestore(user, data) {
+        const today = getTodayKey();
+        const guardKey = `${user.uid}:${today}`;
+        if (resetInFlightKey === guardKey) return;
+        resetInFlightKey = guardKey;
+
+        const path = `users/${user.uid}`;
+        const existingCoins =
+          typeof data.coins === 'number' && Number.isFinite(data.coins) && data.coins >= 0
+            ? Math.floor(data.coins)
+            : 0;
+        const existingEarnings = sanitizeEarningsList(data.recentEarnings);
+        const updatePayload = {
+          coins: existingCoins,
+          adsWatchedToday: 0,
+          lastResetDate: today,
+          recentEarnings: existingEarnings,
+          updatedAt: serverTimestamp(),
+        };
+
+        const desiredName = (user.displayName || data.displayName || 'Player').slice(0, 80);
+        if (desiredName !== data.displayName) {
+          updatePayload.displayName = desiredName;
+        }
+        const desiredPhoto = safePhotoUrl(user.photoURL);
+        if (desiredPhoto && desiredPhoto !== data.photoURL) {
+          updatePayload.photoURL = desiredPhoto;
+        }
+        if (user.email && user.email !== data.email) {
+          updatePayload.email = user.email.slice(0, 120);
+        }
+
+        try {
+          await updateDoc(doc(db, 'users', user.uid), updatePayload);
+        } catch (error) {
+          handleFirestoreError(error, OperationType.UPDATE, path);
+          showToast('Could not reset daily ad counter.', true);
+        } finally {
+          resetInFlightKey = null;
+        }
+      }
+
+      function subscribeToUserDoc(user) {
+        if (userDocUnsubscribe) {
+          userDocUnsubscribe();
+          userDocUnsubscribe = null;
+        }
+
+        const path = `users/${user.uid}`;
+        const userRef = doc(db, 'users', user.uid);
+
+        userDocUnsubscribe = onSnapshot(
+          userRef,
+          (snapshot) => {
+            if (!currentUser || currentUser.uid !== user.uid) return;
+
+            if (!snapshot.exists()) {
+              docExists = false;
+              state = {
+                ...createDefaultState(),
+                displayName: user.displayName || 'Player',
+                email: user.email || '',
+              };
+              updateUserHeader(user);
+              render();
+              initializeUserDocument(user);
+              return;
+            }
+
+            docExists = true;
+            const data = snapshot.data() || {};
+            const today = getTodayKey();
+            const safeCoins =
+              typeof data.coins === 'number' && Number.isFinite(data.coins) && data.coins >= 0
+                ? Math.floor(data.coins)
+                : 0;
+            const safeAds =
+              typeof data.adsWatchedToday === 'number' &&
+              Number.isFinite(data.adsWatchedToday) &&
+              data.adsWatchedToday >= 0
+                ? Math.min(DAILY_LIMIT, Math.floor(data.adsWatchedToday))
+                : 0;
+            const storedDate = typeof data.lastResetDate === 'string' ? data.lastResetDate : '';
+            const safeEarnings = sanitizeEarningsList(data.recentEarnings);
+
+            // Daily Reset Logic: compare lastResetDate with today's local YYYY-MM-DD
+            if (storedDate !== today) {
+              state = {
+                displayName: data.displayName || user.displayName || 'Player',
+                email: data.email || user.email || '',
+                coins: safeCoins,
+                adsWatchedToday: 0,
+                lastResetDate: today,
+                recentEarnings: safeEarnings,
+              };
+              updateUserHeader(user);
+              render();
+              resetDailyCounterInFirestore(user, data);
+              return;
+            }
+
+            state = {
+              displayName: data.displayName || user.displayName || 'Player',
+              email: data.email || user.email || '',
+              coins: safeCoins,
+              adsWatchedToday: safeAds,
+              lastResetDate: storedDate,
+              recentEarnings: safeEarnings,
+            };
+            updateUserHeader(user);
+            render();
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.GET, path);
+            showToast('Database sync error. Check permissions.', true);
+          }
+        );
+      }
+
+      async function checkMidnightReset() {
+        if (!currentUser || !docExists) return;
+        const today = getTodayKey();
+        if (state.lastResetDate !== today) {
+          await resetDailyCounterInFirestore(currentUser, {
+            coins: state.coins,
+            recentEarnings: state.recentEarnings,
+            displayName: state.displayName,
+            email: state.email,
+            photoURL: safePhotoUrl(currentUser.photoURL),
+          });
+        }
+      }
+
+      async function creditReward() {
+        if (!currentUser) {
+          showToast('Please sign in with Google first.', true);
+          return;
+        }
+        if (rewardWriteInFlight) return;
+
+        const today = getTodayKey();
+        if (state.lastResetDate !== today) {
+          await checkMidnightReset();
+        }
+        if (state.adsWatchedToday >= DAILY_LIMIT) {
+          render();
+          return;
+        }
+
+        rewardWriteInFlight = true;
+        render();
+
+        const path = `users/${currentUser.uid}`;
+        const newEntry = {
+          coins: REWARD_PER_AD,
+          label: '+10 Coins (Ad Watched)',
+          timestamp: new Date().toISOString(),
+        };
+        const nextEarnings = [newEntry, ...state.recentEarnings].slice(0, MAX_RECENT_EARNINGS);
+        const nextCoins = state.coins + REWARD_PER_AD;
+        const nextAdsWatchedToday = state.adsWatchedToday + 1;
+
+        try {
+          await updateDoc(doc(db, 'users', currentUser.uid), {
+            coins: nextCoins,
+            adsWatchedToday: nextAdsWatchedToday,
+            lastResetDate: today,
+            recentEarnings: nextEarnings,
+            updatedAt: serverTimestamp(),
+          });
+          showToast(`+${REWARD_PER_AD} Coins Added!`);
+        } catch (error) {
+          handleFirestoreError(error, OperationType.UPDATE, path);
+          showToast('Failed to save reward. Please try again.', true);
+        } finally {
+          rewardWriteInFlight = false;
+          render();
+        }
+      }
+
+      // =========================================================================
+      // 7. Rewarded Video Ad Modal & Plug-in Hook
+      // =========================================================================
+      function openSimulatedAdModal(onComplete) {
+        if (isAdOpen) return;
+        isAdOpen = true;
+
+        let secondsLeft = AD_DURATION_SECONDS;
+        elModal.classList.add('open');
+        elCloseBtn.disabled = true;
+        elCloseBtn.textContent = `Close available in ${secondsLeft}s`;
+        elTimerPill.textContent = `${secondsLeft}s left`;
+        elCountdownNum.textContent = String(secondsLeft);
+        elCountdownArc.style.strokeDasharray = String(RING_CIRCUMFERENCE);
+        elCountdownArc.style.strokeDashoffset = '0';
+        elStageTitle.textContent = 'Playing Sponsored Video…';
+        elStageSub.textContent = 'Watch until the timer hits 0 to unlock +10 Coins.';
+
+        if (adTimerId) clearInterval(adTimerId);
+        adTimerId = setInterval(() => {
+          secondsLeft -= 1;
+          if (secondsLeft < 0) secondsLeft = 0;
+
+          const progress = (AD_DURATION_SECONDS - secondsLeft) / AD_DURATION_SECONDS;
+          elCountdownArc.style.strokeDashoffset = String(RING_CIRCUMFERENCE * progress);
+          elCountdownNum.textContent = String(secondsLeft);
+
+          if (secondsLeft > 0) {
+            elTimerPill.textContent = `${secondsLeft}s left`;
+            elCloseBtn.textContent = `Close available in ${secondsLeft}s`;
+          } else {
+            clearInterval(adTimerId);
+            adTimerId = null;
+            elTimerPill.textContent = 'Completed';
+            elStageTitle.textContent = 'Reward Unlocked! +10 Coins';
+            elStageSub.textContent = 'Saving coins to your Google account…';
+            elCloseBtn.disabled = false;
+            elCloseBtn.textContent = 'Close';
+            if (typeof onComplete === 'function') {
+              onComplete();
+            }
+          }
+        }, 1000);
+      }
+
+      function closeAdModal() {
+        if (elCloseBtn.disabled) return;
+        elModal.classList.remove('open');
+        isAdOpen = false;
+      }
+
+      /**
+       * Placeholder SDK hook for real Rewarded Video Ads.
+       * Replace the simulated modal call below with your real Unity Ads,
+       * Google AdMob, or native Android WebView bridge callback.
+       *
+       * Example (Unity Ads / Android Bridge):
+       *   if (window.Android && typeof window.Android.showRewardedAd === 'function') {
+       *     window.onRewardGranted = creditReward;
+       *     window.Android.showRewardedAd();
+       *     return;
+       *   }
+       */
+      function showRewardedAd() {
+        if (!currentUser) {
+          showToast('Please sign in with Google to earn coins.', true);
+          return;
+        }
+        checkMidnightReset();
+        if (state.adsWatchedToday >= DAILY_LIMIT || isAdOpen || rewardWriteInFlight) {
+          render();
+          return;
+        }
+        openSimulatedAdModal(() => {
+          creditReward();
+        });
+      }
+
+      // Expose globally so native WebView bridges can invoke it directly
+      window.showRewardedAd = showRewardedAd;
+
+      function switchTab(tab) {
+        const isEarn = tab === 'earn';
+        elTabEarn.classList.toggle('active', isEarn);
+        elTabEarn.setAttribute('aria-selected', String(isEarn));
+        elTabWallet.classList.toggle('active', !isEarn);
+        elTabWallet.setAttribute('aria-selected', String(!isEarn));
+        elViewEarn.classList.toggle('active', isEarn);
+        elViewWallet.classList.toggle('active', !isEarn);
+      }
+
+      // =========================================================================
+      // 8. One-Tap Google Sign-In & Auth State Listener
+      // =========================================================================
+      getRedirectResult(auth).catch((error) => {
+        const code = error && error.code ? error.code : '';
+        if (code && code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+          showAuthError(error && error.message ? error.message : 'Google redirect sign-in failed.');
+        }
+      });
+
+      async function handleGoogleSignIn() {
+        if (authInFlight) return;
+        authInFlight = true;
+        showAuthError('');
+        elRedirectSignInBtn.classList.add('hidden');
+        elGoogleSignInBtn.disabled = true;
+        elRedirectSignInBtn.disabled = true;
+        elGoogleSignInLabel.textContent = 'Signing in…';
+        try {
+          await signInWithPopup(auth, googleProvider);
+        } catch (error) {
+          const code = error && error.code ? error.code : '';
+          if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+            showAuthError('');
+          } else if (code === 'auth/popup-blocked') {
+            showAuthError(
+              'Popup was blocked by your browser. Tap "Always show" in the browser popup bar, or use "Sign in with Redirect instead" below.'
+            );
+            elRedirectSignInBtn.classList.remove('hidden');
+          } else if (code === 'auth/operation-not-supported-in-this-environment') {
+            showAuthError(
+              'Popup sign-in is not supported in this view. Tap "Sign in with Redirect instead" below.'
+            );
+            elRedirectSignInBtn.classList.remove('hidden');
+          } else {
+            showAuthError('Google Sign-In failed. Check your Firebase Auth settings.');
+          }
+          console.error('Auth error:', error);
+        } finally {
+          authInFlight = false;
+          elGoogleSignInBtn.disabled = false;
+          elRedirectSignInBtn.disabled = false;
+          elGoogleSignInLabel.textContent = 'Continue with Google';
+        }
+      }
+
+      async function handleGoogleRedirectSignIn() {
+        if (authInFlight) return;
+        authInFlight = true;
+        elGoogleSignInBtn.disabled = true;
+        elRedirectSignInBtn.disabled = true;
+        try {
+          await signInWithRedirect(auth, googleProvider);
+        } catch (error) {
+          authInFlight = false;
+          elGoogleSignInBtn.disabled = false;
+          elRedirectSignInBtn.disabled = false;
+          showAuthError(error && error.message ? error.message : 'Redirect sign-in failed.');
+        }
+      }
+
+      async function handleLogout() {
+        if (userDocUnsubscribe) {
+          userDocUnsubscribe();
+          userDocUnsubscribe = null;
+        }
+        try {
+          await signOut(auth);
+        } catch (error) {
+          console.error('Sign-out error:', error);
+          showToast('Could not sign out. Please try again.', true);
+        }
+      }
+
+      onAuthStateChanged(auth, (user) => {
+        elAuthLoading.classList.add('hidden');
+
+        if (!user) {
+          currentUser = null;
+          docExists = false;
+          if (userDocUnsubscribe) {
+            userDocUnsubscribe();
+            userDocUnsubscribe = null;
+          }
+          if (adTimerId) {
+            clearInterval(adTimerId);
+            adTimerId = null;
+          }
+          elModal.classList.remove('open');
+          isAdOpen = false;
+          state = createDefaultState();
+          elAppShell.classList.add('hidden');
+          elLoginScreen.classList.remove('hidden');
+          render();
+          return;
+        }
+
+        currentUser = user;
+        elLoginScreen.classList.add('hidden');
+        elAppShell.classList.remove('hidden');
+        updateUserHeader(user);
+        render();
+        subscribeToUserDoc(user);
+      });
+
+      // Events
+      elGoogleSignInBtn.addEventListener('click', handleGoogleSignIn);
+      elRedirectSignInBtn.addEventListener('click', handleGoogleRedirectSignIn);
+      elLogoutBtn.addEventListener('click', handleLogout);
+      elWatchBtn.addEventListener('click', showRewardedAd);
+      elCloseBtn.addEventListener('click', closeAdModal);
+      elTabEarn.addEventListener('click', () => switchTab('earn'));
+      elTabWallet.addEventListener('click', () => switchTab('wallet'));
+
+      // Midnight countdown & automatic new-day reset
+      setInterval(() => {
+        if (!currentUser) return;
+        checkMidnightReset();
+        if (state.adsWatchedToday >= DAILY_LIMIT) {
+          elMidnightCountdown.textContent = `Resets in ${getTimeUntilMidnight()}`;
+        }
+      }, 1000);
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && currentUser) {
+          checkMidnightReset();
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>

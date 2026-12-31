@@ -102,6 +102,56 @@
           "pattern": "^$|^[A-Z]{3}$",
           "description": "ISO-4217 currency code selected by the user for local wallet balance conversion."
         },
+        "accountStatus": {
+          "type": "string",
+          "enum": ["ACTIVE", "BLOCKED"],
+          "description": "Admin-controlled account standing for blocking or unblocking access."
+        },
+        "referredByCode": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^$|^[A-Z0-9]{4,16}$",
+          "description": "Referral code redeemed once by this user."
+        },
+        "referredByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^$|^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the referrer whose code was redeemed."
+        },
+        "referralCount": {
+          "type": "integer",
+          "description": "Total verified referrals credited to this user."
+        },
+        "referralEarnings": {
+          "type": "number",
+          "description": "Cumulative INR value earned from referral bonuses."
+        },
+        "lastReferralId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^$|^[a-zA-Z0-9_\\-]+$",
+          "description": "Most recent referral record ID claimed by this referrer."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Watch & Earn coin balance (NeonVault), +10 per completed ad."
+        },
+        "adsWatchedToday": {
+          "type": "integer",
+          "description": "Number of Watch & Earn ads completed today (0 to 24)."
+        },
+        "lastResetDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Local YYYY-MM-DD date string for the 24-ad daily reset check."
+        },
+        "recentEarnings": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "Latest 20 timestamped +10 Coins (Ad Watched) entries."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -145,7 +195,7 @@
         },
         "type": {
           "type": "string",
-          "enum": ["ad_reward", "withdrawal_upi", "withdrawal_bank", "withdrawal_paypal"]
+          "enum": ["ad_reward", "referral_bonus", "withdrawal_upi", "withdrawal_bank", "withdrawal_paypal"]
         },
         "amount": {
           "type": "number"
@@ -333,6 +383,207 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Public, PII-free global app reward configuration, social links, and ad network flags managed exclusively by verified admins.",
+      "type": "object",
+      "properties": {
+        "dailyBonusCoins": { "type": "integer" },
+        "refRewardReferrer": { "type": "integer" },
+        "refRewardReferee": { "type": "integer" },
+        "streakCoins": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^\\d{1,5}(,\\s*\\d{1,5}){6}$"
+        },
+        "spinReward": { "type": "integer" },
+        "spinDailyLimit": { "type": "integer" },
+        "scratchReward": { "type": "integer" },
+        "scratchDailyLimit": { "type": "integer" },
+        "videoReward": { "type": "integer" },
+        "videoDailyLimit": { "type": "integer" },
+        "coinsPerInr": { "type": "integer" },
+        "telegramUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^$|^https?://\\S+$"
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^$|^https?://\\S+$"
+        },
+        "instagramUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^$|^https?://\\S+$"
+        },
+        "allAdsEnabled": { "type": "boolean" },
+        "unityAdsEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "dailyBonusCoins",
+        "refRewardReferrer",
+        "refRewardReferee",
+        "streakCoins",
+        "spinReward",
+        "spinDailyLimit",
+        "scratchReward",
+        "scratchDailyLimit",
+        "videoReward",
+        "videoDailyLimit",
+        "coinsPerInr",
+        "telegramUrl",
+        "youtubeUrl",
+        "instagramUrl",
+        "allAdsEnabled",
+        "unityAdsEnabled",
+        "updatedAt"
+      ]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "Home sliding banner configured by verified admins.",
+      "type": "object",
+      "properties": {
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^https?://\\S+$"
+        },
+        "targetLink": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^$|^https?://\\S+$"
+        },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["imageUrl", "targetLink", "active", "createdAt"]
+    },
+    "CustomOffer": {
+      "title": "CustomOffer",
+      "description": "Custom YouTube or web reward offer configured by verified admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^https?://\\S+$"
+        },
+        "rewardCoins": { "type": "integer" },
+        "timerSeconds": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "url", "rewardCoins", "timerSeconds", "active", "createdAt"]
+    },
+    "PaymentMethod": {
+      "title": "PaymentMethod",
+      "description": "Configurable payout method and minimum withdrawal threshold managed by admins.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "minWithdrawInr": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "minWithdrawInr", "active", "createdAt"]
+    },
+    "BroadcastNotification": {
+      "title": "BroadcastNotification",
+      "description": "Public push announcement broadcast by verified admins to all app users.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^$|^https?://\\S+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "imageUrl", "createdAt"]
+    },
+    "ReferralCodeRecord": {
+      "title": "ReferralCodeRecord",
+      "description": "Public lookup mapping a unique referral code to its owning user UID without exposing user PII.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9]{4,16}$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "uid", "displayName", "createdAt"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Immutable claim record (doc ID = refereeUid) preventing duplicate or self-referral claims and tracking referrer bonus payout.",
+      "type": "object",
+      "properties": {
+        "refereeUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "refereeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "referrerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referrerCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9]{4,16}$"
+        },
+        "referrerRewardCoins": { "type": "integer" },
+        "refereeRewardCoins": { "type": "integer" },
+        "referrerRewardInr": { "type": "number" },
+        "refereeRewardInr": { "type": "number" },
+        "referrerClaimed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "refereeUid",
+        "refereeName",
+        "referrerUid",
+        "referrerCode",
+        "referrerRewardCoins",
+        "refereeRewardCoins",
+        "referrerRewardInr",
+        "refereeRewardInr",
+        "referrerClaimed",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -355,6 +606,34 @@
     "/withdrawals/{withdrawalId}": {
       "schema": { "$ref": "#/entities/WithdrawalRequest" },
       "description": "Tracked UPI and Bank withdrawal requests with admin approval and UTR verification."
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Public app reward config, social links, and ad network flags."
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/Banner" },
+      "description": "Public home sliding banners managed by verified admins."
+    },
+    "/customOffers/{offerId}": {
+      "schema": { "$ref": "#/entities/CustomOffer" },
+      "description": "Public custom YouTube/web offers managed by verified admins."
+    },
+    "/paymentMethods/{methodId}": {
+      "schema": { "$ref": "#/entities/PaymentMethod" },
+      "description": "Public payment method configurations managed by verified admins."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/BroadcastNotification" },
+      "description": "Public broadcast notifications sent from the admin panel."
+    },
+    "/referralCodes/{code}": {
+      "schema": { "$ref": "#/entities/ReferralCodeRecord" },
+      "description": "Get-only referral code lookup table mapping unique codes to owner UIDs without exposing PII."
+    },
+    "/referrals/{refereeUid}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "One-per-user referral claim records linking referee and referrer with atomic payout tracking."
     }
   }
 }

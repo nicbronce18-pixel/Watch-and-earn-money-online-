@@ -1,0 +1,2072 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Watch and earn money online — Admin Console</title>
+    <style>
+      :root {
+        --bg: #0e0b1a;
+        --panel: #161129;
+        --card: #1b1530;
+        --card-2: #221a3d;
+        --border: rgba(255, 255, 255, 0.08);
+        --text: #f3efff;
+        --muted: #a69bc7;
+        --purple: #7c3aed;
+        --purple-2: #9333ea;
+        --gold: #f5b921;
+        --teal: #06b6a4;
+        --amber: #f59e0b;
+        --red: #ef4444;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      button, input, textarea, select { font-family: inherit; }
+      .hidden { display: none !important; }
+
+      /* Auth Screen */
+      .auth-wrap {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: radial-gradient(circle at top, #271754 0%, var(--bg) 55%);
+      }
+      .auth-card {
+        width: 100%;
+        max-width: 420px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 32px 28px;
+        text-align: center;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+      .brand-mark {
+        width: 52px;
+        height: 52px;
+        margin: 0 auto 16px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, var(--purple), var(--purple-2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 18px;
+        color: #fff;
+        box-shadow: 0 10px 24px rgba(124, 58, 237, 0.35);
+      }
+      .auth-card h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        font-weight: 800;
+        color: var(--gold);
+      }
+      .auth-card p {
+        margin: 0 0 20px;
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .auth-card strong { color: var(--text); }
+      .auth-error {
+        margin: 14px 0 0;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(239, 68, 68, 0.14);
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        color: #fecaca;
+        font-size: 12.5px;
+        line-height: 1.4;
+      }
+      .auth-info {
+        margin: 14px 0 0;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(6, 182, 164, 0.14);
+        border: 1px solid rgba(6, 182, 164, 0.38);
+        color: #99f6e4;
+        font-size: 12.5px;
+        line-height: 1.4;
+      }
+      .auth-form { text-align: left; margin-bottom: 14px; }
+      .pw-wrap { position: relative; }
+      .pw-wrap .input { padding-right: 64px; }
+      .pw-toggle {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        padding: 4px 6px;
+      }
+      .pw-toggle:hover { color: var(--text); }
+      .auth-row {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        margin: -4px 0 12px;
+      }
+      .auth-link-btn {
+        border: none;
+        background: transparent;
+        color: var(--gold);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 2px 0;
+      }
+      .auth-link-btn:hover { text-decoration: underline; }
+      .auth-link-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+      .auth-divider {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 16px 0;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .auth-divider::before,
+      .auth-divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--border);
+      }
+
+      /* App Shell */
+      .shell { display: flex; min-height: 100vh; width: 100%; }
+      .sidebar {
+        width: 260px;
+        background: var(--panel);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        flex-shrink: 0;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+      }
+      .side-brand {
+        height: 68px;
+        padding: 0 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .side-brand-left { display: flex; align-items: center; gap: 10px; }
+      .side-logo {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--purple), var(--purple-2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 13px;
+        color: #fff;
+      }
+      .side-title { font-size: 15px; font-weight: 800; color: var(--gold); }
+      .side-sub { font-size: 11px; color: var(--muted); }
+      .close-nav {
+        display: none;
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 8px;
+        width: 32px;
+        height: 32px;
+        cursor: pointer;
+      }
+      .nav { padding: 14px 12px; display: flex; flex-direction: column; gap: 4px; }
+      .nav button {
+        width: 100%;
+        height: 42px;
+        padding: 0 14px;
+        border: none;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 13.5px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        text-align: left;
+      }
+      .nav button:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+      .nav button.active {
+        background: linear-gradient(90deg, rgba(124, 58, 237, 0.35), rgba(147, 51, 234, 0.14));
+        color: #fff;
+        font-weight: 700;
+        box-shadow: inset 3px 0 0 var(--gold);
+      }
+      .nav-badge {
+        background: var(--amber);
+        color: #161129;
+        font-size: 11px;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 999px;
+      }
+      .side-foot {
+        padding: 16px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .admin-email { font-size: 12px; color: var(--muted); word-break: break-all; }
+      .admin-email strong { display: block; color: var(--text); margin-bottom: 2px; }
+
+      .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+      .topbar {
+        height: 68px;
+        background: rgba(22, 17, 41, 0.85);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border);
+        padding: 0 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+      .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+      .menu-btn {
+        display: none;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 18px;
+      }
+      .topbar h1 { margin: 0; font-size: 18px; font-weight: 800; color: var(--gold); white-space: nowrap; }
+      .content { padding: 24px; max-width: 1360px; width: 100%; margin: 0 auto; }
+      .section-heading { margin: 0 0 18px; font-size: 20px; font-weight: 800; }
+
+      /* Buttons */
+      .btn {
+        height: 38px;
+        padding: 0 16px;
+        border: none;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        white-space: nowrap;
+      }
+      .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+      .btn-primary {
+        background: linear-gradient(135deg, var(--purple), var(--purple-2));
+        color: #fff;
+        box-shadow: 0 8px 20px rgba(124, 58, 237, 0.3);
+      }
+      .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+      .btn-teal { background: var(--teal); color: #052e2a; }
+      .btn-amber { background: var(--amber); color: #1d1404; }
+      .btn-danger {
+        background: rgba(239, 68, 68, 0.16);
+        color: #fecaca;
+        border: 1px solid rgba(239, 68, 68, 0.35);
+      }
+      .btn-outline {
+        background: var(--card-2);
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+      .btn-sm { height: 32px; padding: 0 11px; font-size: 12px; border-radius: 8px; }
+      .btn-full { width: 100%; height: 44px; font-size: 14px; }
+
+      /* Cards & Grids */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px;
+      }
+      .card h2 { margin: 0 0 12px; font-size: 15.5px; font-weight: 700; }
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+      .kpi-card {
+        border-radius: 16px;
+        padding: 20px;
+        color: #fff;
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.25);
+      }
+      .kpi-purple { background: linear-gradient(135deg, #6d28d9, #9333ea); }
+      .kpi-indigo { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+      .kpi-teal { background: linear-gradient(135deg, #059669, #06b6a4); }
+      .kpi-gold { background: linear-gradient(135deg, #d97706, #f5b921); }
+      .kpi-label { font-size: 12.5px; font-weight: 600; opacity: 0.9; margin: 0; }
+      .kpi-val { font-size: 30px; font-weight: 900; margin: 12px 0 0; font-variant-numeric: tabular-nums; }
+
+      .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+      .overview-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 18px; }
+      .wd-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; align-items: start; }
+
+      /* Toolbar & Inputs */
+      .toolbar {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px 14px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        background: var(--panel);
+        padding: 4px;
+        border-radius: 10px;
+        overflow-x: auto;
+      }
+      .tabs button {
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        padding: 7px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .tabs button.active { background: var(--purple); color: #fff; }
+      .input, .textarea, .select {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--text);
+        font-size: 13px;
+        outline: none;
+      }
+      .input:focus, .textarea:focus, .select:focus { border-color: var(--purple); }
+      .textarea { min-height: 86px; resize: vertical; }
+      .search { max-width: 280px; height: 38px; padding: 0 12px; }
+      .field { margin-bottom: 12px; }
+      .field label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .switch-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        margin-bottom: 10px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .switch-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--purple); cursor: pointer; }
+
+      /* Tables */
+      .table-wrap {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow-x: auto;
+      }
+      table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+      th {
+        padding: 12px 14px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+      }
+      td {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: middle;
+      }
+      tr:last-child td { border-bottom: none; }
+      tr.selectable { cursor: pointer; }
+      tr.selectable:hover { background: rgba(255, 255, 255, 0.03); }
+      tr.selected { background: rgba(124, 58, 237, 0.2); }
+      .row-title { font-weight: 700; margin: 0; }
+      .row-sub { font-size: 11.5px; color: var(--muted); margin: 3px 0 0; word-break: break-word; }
+      .right { text-align: right; }
+      .num { font-variant-numeric: tabular-nums; }
+      .actions-inline { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+
+      /* Badges */
+      .badge {
+        display: inline-block;
+        padding: 4px 9px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+      }
+      .b-pending { background: var(--amber); color: #1d1404; }
+      .b-approved { background: var(--purple); color: #fff; }
+      .b-paid, .b-active { background: var(--teal); color: #052e2a; }
+      .b-rejected, .b-blocked { background: var(--red); color: #fff; }
+
+      /* Queue & Summary */
+      .queue-item {
+        width: 100%;
+        border: none;
+        border-bottom: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        padding: 12px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .queue-item:last-child { border-bottom: none; }
+      .sum-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 11px 0;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+      }
+      .sum-row:last-child { border-bottom: none; }
+
+      /* Inspector */
+      .dest-box {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 14px 0;
+      }
+      .fin-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .fin-box {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px;
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+      .fin-box strong { display: block; margin-top: 4px; font-size: 14px; color: var(--text); }
+      .fin-box.highlight { border-color: rgba(245, 185, 33, 0.45); background: rgba(245, 185, 33, 0.08); }
+      .fin-box.highlight strong { color: var(--gold); }
+
+      /* Catalog cards */
+      .list-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        margin-bottom: 10px;
+      }
+      .list-item:last-child { margin-bottom: 0; }
+      .banner-thumb {
+        width: 88px;
+        height: 48px;
+        border-radius: 8px;
+        object-fit: cover;
+        background: var(--card-2);
+        flex-shrink: 0;
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 60;
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        background: var(--card-2);
+        border: 1px solid var(--teal);
+        color: #fff;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      }
+      .toast.err { border-color: var(--red); background: #3b131d; }
+
+      /* Backdrop */
+      .backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        z-index: 35;
+      }
+      .backdrop.show { display: block; }
+
+      @media (max-width: 1080px) {
+        .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .overview-grid, .wd-grid, .grid-2 { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 780px) {
+        .sidebar {
+          position: fixed;
+          inset: 0 auto 0 0;
+          z-index: 40;
+          transform: translateX(-100%);
+          transition: transform 0.2s ease;
+        }
+        .sidebar.open { transform: translateX(0); }
+        .menu-btn, .close-nav { display: inline-flex; align-items: center; justify-content: center; }
+        .content { padding: 16px; }
+        .kpi-grid { grid-template-columns: 1fr; }
+        .search { max-width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- AUTH GATE -->
+    <div id="authScreen" class="auth-wrap">
+      <div class="auth-card">
+        <div class="brand-mark">BV</div>
+        <h1>Watch &amp; Earn Admin</h1>
+        <p id="authStatusText">
+          Sign in with your admin email &amp; password or Google account
+          <strong>nicbronce18@gmail.com</strong> to manage live Firestore data.
+        </p>
+
+        <form id="emailLoginForm" class="auth-form" novalidate>
+          <div class="field">
+            <label for="adminEmailInput">Admin Email</label>
+            <input
+              id="adminEmailInput"
+              class="input"
+              type="email"
+              autocomplete="email"
+              placeholder="nicbronce18@gmail.com"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="adminPasswordInput">Password</label>
+            <div class="pw-wrap">
+              <input
+                id="adminPasswordInput"
+                class="input"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Enter password"
+                required
+              />
+              <button id="togglePwBtn" class="pw-toggle" type="button" aria-label="Show password">
+                Show
+              </button>
+            </div>
+          </div>
+          <div class="auth-row">
+            <button id="forgotPwBtn" class="auth-link-btn" type="button">Forgot password?</button>
+          </div>
+          <button id="emailSignInBtn" class="btn btn-primary btn-full" type="submit">
+            Sign in with Email
+          </button>
+        </form>
+
+        <div id="authDivider" class="auth-divider">or</div>
+
+        <button id="googleSignInBtn" class="btn btn-outline btn-full" type="button">
+          Continue with Google
+        </button>
+
+        <div id="authError" class="auth-error hidden" role="alert"></div>
+        <div id="authInfo" class="auth-info hidden" role="status"></div>
+
+        <button id="redirectSignInBtn" class="btn btn-outline btn-full hidden" style="margin-top:10px;" type="button">
+          Sign in with Redirect instead
+        </button>
+        <a id="openAdminTabLink" class="btn btn-outline btn-full hidden" style="margin-top:10px;text-decoration:none;" target="_blank" rel="noopener noreferrer">
+          Open in New Browser Tab
+        </a>
+        <button id="sendVerifyBtn" class="btn btn-primary btn-full hidden" style="margin-top:10px;" type="button">
+          Send Verification Email
+        </button>
+        <button id="refreshVerifyBtn" class="btn btn-teal btn-full hidden" style="margin-top:10px;" type="button">
+          I've Verified — Refresh
+        </button>
+        <button id="wrongAccountSignOutBtn" class="btn btn-outline btn-full hidden" style="margin-top:10px;" type="button">
+          Sign out &amp; switch account
+        </button>
+      </div>
+    </div>
+
+    <!-- ADMIN CONSOLE -->
+    <div id="appShell" class="shell hidden">
+      <div id="backdrop" class="backdrop"></div>
+      <aside id="sidebar" class="sidebar">
+        <div>
+          <div class="side-brand">
+            <div class="side-brand-left">
+              <div class="side-logo">BV</div>
+              <div>
+                <div class="side-title">Watch &amp; Earn</div>
+                <div class="side-sub">Admin Console</div>
+              </div>
+            </div>
+            <button id="closeNavBtn" class="close-nav" type="button" aria-label="Close menu">&times;</button>
+          </div>
+          <nav class="nav" aria-label="Admin sections">
+            <button type="button" class="active" data-section="dashboard"><span>Dashboard</span></button>
+            <button type="button" data-section="users"><span>Users &amp; Blocking</span><span id="navUsersCount" class="row-sub">0</span></button>
+            <button type="button" data-section="withdrawals"><span>Withdrawals</span><span id="navPendingBadge" class="nav-badge hidden">0</span></button>
+            <button type="button" data-section="config"><span>App Config</span></button>
+            <button type="button" data-section="banners"><span>Banners</span></button>
+            <button type="button" data-section="offers"><span>Custom Offers</span></button>
+            <button type="button" data-section="payments"><span>Payment Methods</span></button>
+            <button type="button" data-section="notifications"><span>Push Notifications</span></button>
+          </nav>
+        </div>
+        <div class="side-foot">
+          <div class="admin-email">
+            <strong>Verified Admin</strong>
+            <span id="signedInEmail">nicbronce18@gmail.com</span>
+          </div>
+          <button id="signOutBtn" class="btn btn-outline btn-full" type="button">Sign Out</button>
+        </div>
+      </aside>
+
+      <div class="main-col">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button id="menuBtn" class="menu-btn" type="button" aria-label="Open menu">&#9776;</button>
+            <h1 id="pageTitle">Dashboard</h1>
+          </div>
+          <button id="exportCsvBtn" class="btn btn-primary btn-sm" type="button">Export CSV</button>
+        </header>
+
+        <main class="content">
+          <!-- 1. DASHBOARD -->
+          <section id="sec-dashboard">
+            <h2 class="section-heading">Dashboard Overview</h2>
+            <div class="kpi-grid">
+              <div class="kpi-card kpi-purple">
+                <p class="kpi-label">Total Users</p>
+                <p id="kpiTotalUsers" class="kpi-val">0</p>
+              </div>
+              <div class="kpi-card kpi-indigo">
+                <p class="kpi-label">Pending Withdrawals</p>
+                <p id="kpiPendingWd" class="kpi-val">0</p>
+              </div>
+              <div class="kpi-card kpi-teal">
+                <p class="kpi-label">Successful Withdrawals</p>
+                <p id="kpiPaidWd" class="kpi-val">0</p>
+              </div>
+              <div class="kpi-card kpi-gold">
+                <p class="kpi-label">Total Money Sent (₹)</p>
+                <p id="kpiMoneySent" class="kpi-val">0</p>
+              </div>
+            </div>
+            <div class="overview-grid">
+              <div class="card">
+                <h2>Action Required Queue</h2>
+                <div id="actionQueue"></div>
+              </div>
+              <div class="card">
+                <h2>Summary</h2>
+                <div class="sum-row"><span>Wallet Liability</span><strong id="sumLiability" class="num">₹0.00</strong></div>
+                <div class="sum-row"><span>Pending Net Payable</span><strong id="sumPendingNet" class="num">₹0.00</strong></div>
+                <div class="sum-row"><span>5% Fees Collected</span><strong id="sumFees" class="num">₹0.00</strong></div>
+                <div class="sum-row"><span>Blocked Users</span><strong id="sumBlocked" class="num">0</strong></div>
+                <div class="sum-row"><span>Active Banners</span><strong id="sumBanners" class="num">0</strong></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. USERS & BLOCKING -->
+          <section id="sec-users" class="hidden">
+            <div class="toolbar">
+              <strong style="font-size:15px;">Users &amp; Blocking</strong>
+              <input id="userSearch" class="input search" type="text" placeholder="Search name, email, UID…" />
+            </div>
+            <div id="editBalBox" class="card hidden" style="margin-bottom:16px;">
+              <h2>Edit User Balance</h2>
+              <p id="editBalMeta" class="row-sub" style="margin-bottom:12px;"></p>
+              <form id="editBalForm" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                <input id="editBalInput" class="input" type="number" step="0.01" min="0" max="10000000" style="max-width:220px;" required />
+                <button class="btn btn-primary" type="submit">Save Balance (₹)</button>
+                <button id="cancelBalBtn" class="btn btn-outline" type="button">Cancel</button>
+              </form>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Email / UID</th>
+                    <th>Name</th>
+                    <th class="right">Balance</th>
+                    <th>Status</th>
+                    <th class="right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 3. WITHDRAWALS -->
+          <section id="sec-withdrawals" class="hidden">
+            <div class="toolbar">
+              <div class="tabs" id="wdTabs">
+                <button type="button" class="active" data-status="all">All</button>
+                <button type="button" data-status="pending_approval">Pending</button>
+                <button type="button" data-status="approved">Approved</button>
+                <button type="button" data-status="paid">Paid</button>
+                <button type="button" data-status="rejected">Rejected</button>
+              </div>
+              <input id="wdSearch" class="input search" type="text" placeholder="Search user, destination, UTR…" />
+            </div>
+            <div class="wd-grid">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>User / Destination</th>
+                      <th class="right">Net Send</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="wdTbody"></tbody>
+                </table>
+              </div>
+              <div class="card" id="wdInspector"></div>
+            </div>
+          </section>
+
+          <!-- 4. APP CONFIG -->
+          <section id="sec-config" class="hidden">
+            <form id="configForm">
+              <div class="grid-2">
+                <div class="card">
+                  <h2>Rewards &amp; Limits</h2>
+                  <div class="grid-2">
+                    <div class="field"><label>Daily Bonus (Coins)</label><input id="cfgDailyBonus" class="input" type="number" min="0" max="100000" required /></div>
+                    <div class="field"><label>Coins Per ₹1</label><input id="cfgCoinsPerInr" class="input" type="number" min="1" max="100000" required /></div>
+                    <div class="field"><label>Referrer Reward (Coins)</label><input id="cfgRefReferrer" class="input" type="number" min="0" max="100000" required /></div>
+                    <div class="field"><label>Referee Reward (Coins)</label><input id="cfgRefReferee" class="input" type="number" min="0" max="100000" required /></div>
+                    <div class="field"><label>Spin Reward (Coins)</label><input id="cfgSpinReward" class="input" type="number" min="0" max="10000" required /></div>
+                    <div class="field"><label>Spin Daily Limit</label><input id="cfgSpinLimit" class="input" type="number" min="0" max="1000" required /></div>
+                    <div class="field"><label>Scratch Reward (Coins)</label><input id="cfgScratchReward" class="input" type="number" min="0" max="10000" required /></div>
+                    <div class="field"><label>Scratch Daily Limit</label><input id="cfgScratchLimit" class="input" type="number" min="0" max="1000" required /></div>
+                    <div class="field"><label>Video Ad Reward (Coins)</label><input id="cfgVideoReward" class="input" type="number" min="0" max="10000" required /></div>
+                    <div class="field"><label>Video Daily Limit</label><input id="cfgVideoLimit" class="input" type="number" min="0" max="1000" required /></div>
+                  </div>
+                  <div class="field">
+                    <label>Daily Streak Coins (7 comma-separated numbers)</label>
+                    <input id="cfgStreak" class="input" type="text" maxlength="80" placeholder="10,20,30,40,50,60,100" required />
+                  </div>
+                </div>
+                <div class="card">
+                  <h2>General &amp; Unity Ads</h2>
+                  <div class="field"><label>Telegram URL</label><input id="cfgTelegram" class="input" type="url" maxlength="300" placeholder="https://t.me/..." /></div>
+                  <div class="field"><label>YouTube URL</label><input id="cfgYoutube" class="input" type="url" maxlength="300" placeholder="https://youtube.com/..." /></div>
+                  <div class="field"><label>Instagram URL</label><input id="cfgInstagram" class="input" type="url" maxlength="300" placeholder="https://instagram.com/..." /></div>
+                  <label class="switch-row"><span>Enable All Ads</span><input id="cfgAllAds" type="checkbox" /></label>
+                  <label class="switch-row"><span>Unity Ads Enabled</span><input id="cfgUnityAds" type="checkbox" /></label>
+                  <button class="btn btn-primary btn-full" style="margin-top:12px;" type="submit">Save Configuration</button>
+                </div>
+              </div>
+            </form>
+          </section>
+
+          <!-- 5. BANNERS -->
+          <section id="sec-banners" class="hidden">
+            <div class="grid-2">
+              <form id="bannerForm" class="card">
+                <h2>Add Home Banner</h2>
+                <div class="field"><label>Image URL (https://)</label><input id="bannerImg" class="input" type="url" maxlength="500" placeholder="https://..." required /></div>
+                <div class="field"><label>Target Link (Optional)</label><input id="bannerLink" class="input" type="url" maxlength="500" placeholder="https://..." /></div>
+                <button class="btn btn-primary btn-full" type="submit">Add Banner</button>
+              </form>
+              <div class="card">
+                <h2>Active Banners</h2>
+                <div id="bannersList"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 6. CUSTOM OFFERS -->
+          <section id="sec-offers" class="hidden">
+            <div class="grid-2">
+              <form id="offerForm" class="card">
+                <h2>Add Custom Offer</h2>
+                <div class="field"><label>Offer Title</label><input id="offerTitle" class="input" type="text" maxlength="100" placeholder="Subscribe &amp; Earn" required /></div>
+                <div class="field"><label>Offer URL (https://)</label><input id="offerUrl" class="input" type="url" maxlength="500" placeholder="https://..." required /></div>
+                <div class="grid-2">
+                  <div class="field"><label>Reward Coins</label><input id="offerCoins" class="input" type="number" min="1" max="100000" value="25" required /></div>
+                  <div class="field"><label>Timer (Seconds)</label><input id="offerTimer" class="input" type="number" min="5" max="600" value="30" required /></div>
+                </div>
+                <button class="btn btn-primary btn-full" type="submit">Add Offer</button>
+              </form>
+              <div class="card">
+                <h2>Custom Offers List</h2>
+                <div id="offersList"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 7. PAYMENT METHODS -->
+          <section id="sec-payments" class="hidden">
+            <div class="grid-2">
+              <form id="paymentForm" class="card">
+                <h2>Add Payment Method</h2>
+                <div class="field"><label>Method Name</label><input id="payName" class="input" type="text" maxlength="60" placeholder="UPI / Bank / PayPal" required /></div>
+                <div class="field"><label>Minimum Withdrawal (₹)</label><input id="payMin" class="input" type="number" min="1" max="500000" value="100" required /></div>
+                <label class="switch-row"><span>Active</span><input id="payActive" type="checkbox" checked /></label>
+                <button class="btn btn-primary btn-full" type="submit">Save Method</button>
+              </form>
+              <div class="card">
+                <h2>Configured Methods</h2>
+                <div id="paymentsList"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 8. PUSH NOTIFICATIONS -->
+          <section id="sec-notifications" class="hidden">
+            <div class="grid-2">
+              <form id="notifForm" class="card">
+                <h2>Send Broadcast Notification</h2>
+                <div class="field"><label>Title</label><input id="notifTitle" class="input" type="text" maxlength="100" placeholder="Bonus coins available!" required /></div>
+                <div class="field"><label>Message Body</label><textarea id="notifBody" class="textarea" maxlength="500" placeholder="Watch ads today to earn extra coins." required></textarea></div>
+                <div class="field"><label>Optional Image URL (https://)</label><input id="notifImg" class="input" type="url" maxlength="500" placeholder="https://..." /></div>
+                <button class="btn btn-primary btn-full" type="submit">Send Notification</button>
+              </form>
+              <div class="card">
+                <h2>Sent Broadcasts</h2>
+                <div id="notifsList"></div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
+      import {
+        getAuth,
+        getRedirectResult,
+        GoogleAuthProvider,
+        onAuthStateChanged,
+        sendEmailVerification,
+        sendPasswordResetEmail,
+        signInWithEmailAndPassword,
+        signInWithPopup,
+        signInWithRedirect,
+        signOut,
+      } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js";
+      import {
+        addDoc,
+        collection,
+        deleteDoc,
+        doc,
+        getFirestore,
+        increment,
+        limit,
+        onSnapshot,
+        query,
+        serverTimestamp,
+        setDoc,
+        updateDoc,
+        writeBatch,
+      } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
+
+      // App Identity & Ad SDK Metadata
+      const APP_META = {
+        appName: "Watch and earn money online",
+        packageName: "com.earningapp.app",
+        unityGameId: "800556992",
+        admobAppId: "ca-app-pub-6289088671754250~6217043961",
+      };
+      window.APP_META = APP_META;
+
+      // Active workspace Firebase Web config (protected by Google Auth & firestore.rules)
+      const FIREBASE_CONFIG = {
+        projectId: "alpine-arbor-w4cnq",
+        appId: "1:232471049822:web:b7d13ee0a16815c4f3e6cf",
+        apiKey: "AIzaSyAVnfEdjZTBne1rdYwk-iJ04j6aiHk8rDk",
+        authDomain: "alpine-arbor-w4cnq.firebaseapp.com",
+        firestoreDatabaseId: "ai-studio-watchandearnmone-f0541be0-f803-434b-878b-337a26744c84",
+        storageBucket: "alpine-arbor-w4cnq.firebasestorage.app",
+        messagingSenderId: "232471049822",
+      };
+
+      /*
+       * Attached google-services.json copy is saved at ./google-services.json
+       * (Android package inside file: com.watchandearnmoney.app).
+       * To switch this Admin Panel to project "watch-and-earn-money-onl-11bb9",
+       * add a Web App in Firebase Console, paste its web appId below, copy into
+       * FIREBASE_CONFIG above, and remove firestoreDatabaseId to use default DB.
+       *
+       * const USER_GOOGLE_SERVICES_CONFIG = {
+       *   projectId: "watch-and-earn-money-onl-11bb9",
+       *   appId: "PASTE_YOUR_WEB_APP_ID_HERE", // Android ID: 1:872605641516:android:f0957ce4f8fffd07cb5a89
+       *   apiKey: "AIzaSyCjeu2pHkIJqAbFlj9F1jqg5mB9eb1Ty6s",
+       *   authDomain: "watch-and-earn-money-onl-11bb9.firebaseapp.com",
+       *   databaseURL: "https://watch-and-earn-money-onl-11bb9-default-rtdb.firebaseio.com",
+       *   storageBucket: "watch-and-earn-money-onl-11bb9.firebasestorage.app",
+       *   messagingSenderId: "872605641516",
+       * };
+       */
+
+      const ADMIN_EMAIL = "nicbronce18@gmail.com";
+      const DEFAULT_CONFIG = {
+        dailyBonusCoins: 20,
+        refRewardReferrer: 50,
+        refRewardReferee: 25,
+        streakCoins: "10,20,30,40,50,60,100",
+        spinReward: 10,
+        spinDailyLimit: 5,
+        scratchReward: 15,
+        scratchDailyLimit: 5,
+        videoReward: 10,
+        videoDailyLimit: 20,
+        coinsPerInr: 100,
+        telegramUrl: "",
+        youtubeUrl: "",
+        instagramUrl: "",
+        allAdsEnabled: true,
+        unityAdsEnabled: true,
+      };
+
+      const SECTION_TITLES = {
+        dashboard: "Dashboard",
+        users: "Users & Blocking",
+        withdrawals: "Withdrawals",
+        config: "App Config",
+        banners: "Banners",
+        offers: "Custom Offers",
+        payments: "Payment Methods",
+        notifications: "Push Notifications",
+      };
+
+      const app = initializeApp(FIREBASE_CONFIG);
+      const auth = getAuth(app);
+      const db = getFirestore(app, FIREBASE_CONFIG.firestoreDatabaseId);
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      let authInFlight = false;
+
+      const state = {
+        user: null,
+        section: "dashboard",
+        statusFilter: "all",
+        selectedWdId: null,
+        editingUser: null,
+        users: [],
+        withdrawals: [],
+        config: { ...DEFAULT_CONFIG },
+        banners: [],
+        offers: [],
+        payments: [],
+        notifications: [],
+        unsubs: [],
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const fmtInr = (n) => "\u20B9" + Number(n || 0).toFixed(2);
+      const fmtCoins = (inr) => Math.round(Number(inr || 0) * Number(state.config.coinsPerInr || 100)).toLocaleString() + " Coins";
+      const isHttpUrl = (val, maxLen = 500) => !val || (val.length <= maxLen && /^https?:\/\/\S+$/i.test(val));
+      const isReqHttpUrl = (val, maxLen = 500) => Boolean(val && val.length <= maxLen && /^https?:\/\/\S+$/i.test(val));
+      const isStreakValid = (val) => val.length <= 80 && /^\d{1,5}(,\s*\d{1,5}){6}$/.test(val.trim());
+
+      function clearEl(el) {
+        while (el.firstChild) el.removeChild(el.firstChild);
+      }
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      let toastTimer = null;
+      function showToast(msg, isErr = false) {
+        const t = $("toast");
+        t.textContent = msg;
+        t.classList.toggle("err", isErr);
+        t.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.add("hidden"), 2800);
+      }
+
+      function reportError(err, op) {
+        console.error(op, err);
+        showToast(err?.message || "Firestore operation failed", true);
+      }
+
+      function stopListeners() {
+        state.unsubs.forEach((u) => {
+          try { u(); } catch {}
+        });
+        state.unsubs = [];
+      }
+
+      function startListeners() {
+        stopListeners();
+        const addSub = (qRef, onData, label) => {
+          const unsub = onSnapshot(qRef, onData, (err) => reportError(err, label));
+          state.unsubs.push(unsub);
+        };
+
+        addSub(query(collection(db, "users"), limit(200)), (snap) => {
+          state.users = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderDashboard();
+          renderUsers();
+        }, "LIST users");
+
+        addSub(query(collection(db, "withdrawals"), limit(200)), (snap) => {
+          state.withdrawals = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+          renderDashboard();
+          renderWithdrawals();
+        }, "LIST withdrawals");
+
+        addSub(doc(db, "appConfig", "global"), (snap) => {
+          if (snap.exists()) {
+            state.config = { ...DEFAULT_CONFIG, ...snap.data() };
+          }
+          populateConfigForm();
+          renderUsers();
+        }, "GET appConfig/global");
+
+        addSub(query(collection(db, "banners"), limit(100)), (snap) => {
+          state.banners = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderBanners();
+          renderDashboard();
+        }, "LIST banners");
+
+        addSub(query(collection(db, "customOffers"), limit(100)), (snap) => {
+          state.offers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderOffers();
+        }, "LIST customOffers");
+
+        addSub(query(collection(db, "paymentMethods"), limit(100)), (snap) => {
+          state.payments = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderPayments();
+        }, "LIST paymentMethods");
+
+        addSub(query(collection(db, "notifications"), limit(100)), (snap) => {
+          state.notifications = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+          renderNotifications();
+        }, "LIST notifications");
+      }
+
+      function switchSection(name) {
+        state.section = name;
+        Object.keys(SECTION_TITLES).forEach((key) => {
+          $("sec-" + key).classList.toggle("hidden", key !== name);
+        });
+        document.querySelectorAll(".nav button").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-section") === name);
+        });
+        $("pageTitle").textContent = SECTION_TITLES[name] || "Dashboard";
+        $("sidebar").classList.remove("open");
+        $("backdrop").classList.remove("show");
+      }
+
+      function statusBadge(status) {
+        if (status === "paid") return el("span", "badge b-paid", "PAID");
+        if (status === "approved") return el("span", "badge b-approved", "APPROVED");
+        if (status === "rejected") return el("span", "badge b-rejected", "REJECTED");
+        return el("span", "badge b-pending", "PENDING");
+      }
+
+      function renderDashboard() {
+        const pending = state.withdrawals.filter((w) => w.status === "pending_approval" || w.status === "approved");
+        const paid = state.withdrawals.filter((w) => w.status === "paid");
+        const paidNet = paid.reduce((s, w) => s + Number(w.netPayable || 0), 0);
+        const fees = paid.reduce((s, w) => s + Number(w.feeAmount || 0), 0);
+        const pendingNet = pending.reduce((s, w) => s + Number(w.netPayable || 0), 0);
+        const liability = state.users.reduce((s, u) => s + Number(u.balance || 0), 0);
+        const blocked = state.users.filter((u) => u.accountStatus === "BLOCKED").length;
+
+        $("kpiTotalUsers").textContent = String(state.users.length);
+        $("kpiPendingWd").textContent = String(pending.length);
+        $("kpiPaidWd").textContent = String(paid.length);
+        $("kpiMoneySent").textContent = String(Math.round(paidNet));
+
+        $("sumLiability").textContent = fmtInr(liability);
+        $("sumPendingNet").textContent = fmtInr(pendingNet);
+        $("sumFees").textContent = fmtInr(fees);
+        $("sumBlocked").textContent = String(blocked);
+        $("sumBanners").textContent = String(state.banners.filter((b) => b.active !== false).length);
+
+        $("navUsersCount").textContent = String(state.users.length);
+        const navBadge = $("navPendingBadge");
+        navBadge.textContent = String(pending.length);
+        navBadge.classList.toggle("hidden", pending.length === 0);
+
+        const queueEl = $("actionQueue");
+        clearEl(queueEl);
+        if (!pending.length) {
+          queueEl.appendChild(el("p", "row-sub", "No pending withdrawals right now."));
+          return;
+        }
+        pending.slice(0, 8).forEach((w) => {
+          const btn = el("button", "queue-item");
+          btn.type = "button";
+          const left = el("div");
+          left.appendChild(el("p", "row-title", w.userName || "Member"));
+          left.appendChild(el("p", "row-sub", String(w.method || "upi").toUpperCase() + " · " + String(w.destination || "")));
+          const right = el("div", "right");
+          right.appendChild(el("p", "row-title num", fmtInr(w.netPayable)));
+          right.appendChild(statusBadge(w.status));
+          btn.appendChild(left);
+          btn.appendChild(right);
+          btn.addEventListener("click", () => {
+            state.selectedWdId = w.id;
+            switchSection("withdrawals");
+            renderWithdrawals();
+          });
+          queueEl.appendChild(btn);
+        });
+      }
+
+      function renderUsers() {
+        const q = $("userSearch").value.trim().toLowerCase();
+        const tbody = $("usersTbody");
+        clearEl(tbody);
+        const list = state.users.filter((u) => {
+          if (!q) return true;
+          return (
+            String(u.displayName || "").toLowerCase().includes(q) ||
+            String(u.email || "").toLowerCase().includes(q) ||
+            String(u.uid || u.id || "").toLowerCase().includes(q)
+          );
+        });
+        if (!list.length) {
+          const tr = el("tr");
+          const td = el("td", "row-sub", "No users found.");
+          td.colSpan = 5;
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+        list.forEach((u) => {
+          const uid = u.uid || u.id;
+          const isBlocked = u.accountStatus === "BLOCKED";
+          const tr = el("tr");
+          const td1 = el("td");
+          td1.appendChild(el("p", "row-title", u.email || "(no email)"));
+          td1.appendChild(el("p", "row-sub", uid));
+          const td2 = el("td", "", u.displayName || "Member");
+          const td3 = el("td", "right num");
+          td3.appendChild(el("p", "row-title", fmtCoins(u.balance)));
+          td3.appendChild(el("p", "row-sub", fmtInr(u.balance)));
+          const td4 = el("td");
+          td4.appendChild(el("span", "badge " + (isBlocked ? "b-blocked" : "b-active"), isBlocked ? "BLOCKED" : "ACTIVE"));
+          const td5 = el("td", "right");
+          const acts = el("div", "actions-inline");
+
+          const editBtn = el("button", "btn btn-outline btn-sm", "Edit Bal");
+          editBtn.type = "button";
+          editBtn.addEventListener("click", () => {
+            state.editingUser = u;
+            $("editBalMeta").textContent = (u.displayName || "Member") + " (" + (u.email || uid) + ")";
+            $("editBalInput").value = String(Number(u.balance || 0).toFixed(2));
+            $("editBalBox").classList.remove("hidden");
+            $("editBalInput").focus();
+          });
+
+          const blockBtn = el("button", "btn btn-sm " + (isBlocked ? "btn-teal" : "btn-danger"), isBlocked ? "Unblock" : "Block");
+          blockBtn.type = "button";
+          blockBtn.addEventListener("click", async () => {
+            const nextStatus = isBlocked ? "ACTIVE" : "BLOCKED";
+            try {
+              await updateDoc(doc(db, "users", uid), {
+                accountStatus: nextStatus,
+                updatedAt: serverTimestamp(),
+              });
+              showToast(nextStatus === "BLOCKED" ? "User blocked" : "User unblocked");
+            } catch (err) {
+              reportError(err, "UPDATE users/" + uid);
+            }
+          });
+
+          acts.appendChild(editBtn);
+          acts.appendChild(blockBtn);
+          td5.appendChild(acts);
+          tr.append(td1, td2, td3, td4, td5);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function getFilteredWithdrawals() {
+        const q = $("wdSearch").value.trim().toLowerCase();
+        return state.withdrawals.filter((w) => {
+          if (state.statusFilter !== "all" && w.status !== state.statusFilter) return false;
+          if (!q) return true;
+          return (
+            String(w.userName || "").toLowerCase().includes(q) ||
+            String(w.destination || "").toLowerCase().includes(q) ||
+            String(w.utrNumber || "").toLowerCase().includes(q) ||
+            String(w.id || "").toLowerCase().includes(q)
+          );
+        });
+      }
+
+      function renderWithdrawals() {
+        const list = getFilteredWithdrawals();
+        const tbody = $("wdTbody");
+        clearEl(tbody);
+        if (!list.length) {
+          const tr = el("tr");
+          const td = el("td", "row-sub", "No withdrawal requests match this filter.");
+          td.colSpan = 3;
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+        } else {
+          list.forEach((w) => {
+            const tr = el("tr", "selectable" + (w.id === state.selectedWdId ? " selected" : ""));
+            const td1 = el("td");
+            td1.appendChild(el("p", "row-title", w.userName || "Member"));
+            td1.appendChild(el("p", "row-sub", String(w.method || "upi").toUpperCase() + " · " + String(w.destination || "")));
+            const td2 = el("td", "right num", fmtInr(w.netPayable));
+            const td3 = el("td");
+            td3.appendChild(statusBadge(w.status));
+            tr.append(td1, td2, td3);
+            tr.addEventListener("click", () => {
+              state.selectedWdId = w.id;
+              renderWithdrawals();
+            });
+            tbody.appendChild(tr);
+          });
+        }
+        renderWdInspector(list);
+      }
+
+      function renderWdInspector(list) {
+        const box = $("wdInspector");
+        clearEl(box);
+        const item = list.find((w) => w.id === state.selectedWdId) || list[0] || null;
+        if (!item) {
+          box.appendChild(el("p", "row-sub", "Select a withdrawal request to review and verify payment."));
+          return;
+        }
+        state.selectedWdId = item.id;
+
+        const head = el("div");
+        head.style.display = "flex";
+        head.style.justifyContent = "space-between";
+        head.style.alignItems = "flex-start";
+        head.style.gap = "8px";
+        const hl = el("div");
+        hl.appendChild(el("p", "row-sub", "Request " + item.id));
+        const h2 = el("h2", "", item.userName || "Member");
+        h2.style.margin = "2px 0 0";
+        hl.appendChild(h2);
+        head.append(hl, statusBadge(item.status));
+        box.appendChild(head);
+
+        const dest = el("div", "dest-box");
+        const destInfo = el("div");
+        destInfo.appendChild(el("p", "row-sub", String(item.method || "upi").toUpperCase() + " Destination"));
+        destInfo.appendChild(el("p", "row-title", item.destination || ""));
+        const copyBtn = el("button", "btn btn-outline btn-sm", "Copy");
+        copyBtn.type = "button";
+        copyBtn.addEventListener("click", () => {
+          navigator.clipboard?.writeText(String(item.destination || "")).catch(() => {});
+          showToast("Destination copied");
+        });
+        dest.append(destInfo, copyBtn);
+        box.appendChild(dest);
+
+        const fin = el("div", "fin-grid");
+        const f1 = el("div", "fin-box", "Gross");
+        f1.appendChild(el("strong", "", fmtInr(item.grossAmount)));
+        const f2 = el("div", "fin-box", "5% Fee");
+        f2.appendChild(el("strong", "", "-" + fmtInr(item.feeAmount)));
+        const f3 = el("div", "fin-box highlight", "Send Net");
+        f3.appendChild(el("strong", "", fmtInr(item.netPayable)));
+        fin.append(f1, f2, f3);
+        box.appendChild(fin);
+
+        if (item.status === "pending_approval" || item.status === "approved") {
+          const utrField = el("div", "field");
+          utrField.appendChild(el("label", "", "Transaction ID / UTR Number (min 6 chars)"));
+          const utrInput = el("input", "input");
+          utrInput.type = "text";
+          utrInput.maxLength = 64;
+          utrInput.value = item.utrNumber || "";
+          utrInput.placeholder = "e.g. UPI42891044312";
+          utrField.appendChild(utrInput);
+
+          const noteField = el("div", "field");
+          noteField.appendChild(el("label", "", "Admin Note (Optional)"));
+          const noteInput = el("input", "input");
+          noteInput.type = "text";
+          noteInput.maxLength = 240;
+          noteInput.value = item.adminNote || "";
+          noteInput.placeholder = "Verification note";
+          noteField.appendChild(noteInput);
+
+          const acts = el("div");
+          acts.style.display = "flex";
+          acts.style.flexWrap = "wrap";
+          acts.style.gap = "8px";
+
+          if (item.status === "pending_approval") {
+            const approveBtn = el("button", "btn btn-outline", "Approve First");
+            approveBtn.type = "button";
+            approveBtn.addEventListener("click", async () => {
+              try {
+                await updateDoc(doc(db, "withdrawals", item.id), {
+                  status: "approved",
+                  adminNote: noteInput.value.trim().slice(0, 240),
+                  verifiedBy: state.user?.email || ADMIN_EMAIL,
+                  updatedAt: serverTimestamp(),
+                });
+                showToast("Withdrawal approved");
+              } catch (err) {
+                reportError(err, "UPDATE withdrawals/" + item.id);
+              }
+            });
+            acts.appendChild(approveBtn);
+          }
+
+          const paidBtn = el("button", "btn btn-teal", "Verify & Mark Paid");
+          paidBtn.type = "button";
+          paidBtn.addEventListener("click", async () => {
+            const utr = utrInput.value.trim();
+            if (!/^[A-Za-z0-9_-]{6,64}$/.test(utr)) {
+              showToast("Enter a valid UTR / Transaction ID (6-64 alphanumeric chars).", true);
+              return;
+            }
+            try {
+              await updateDoc(doc(db, "withdrawals", item.id), {
+                status: "paid",
+                utrNumber: utr,
+                adminNote: noteInput.value.trim().slice(0, 240),
+                verifiedBy: state.user?.email || ADMIN_EMAIL,
+                updatedAt: serverTimestamp(),
+              });
+              showToast("Payment verified & marked PAID");
+            } catch (err) {
+              reportError(err, "UPDATE withdrawals/" + item.id);
+            }
+          });
+
+          const rejectBtn = el("button", "btn btn-danger", "Reject & Refund");
+          rejectBtn.type = "button";
+          rejectBtn.addEventListener("click", async () => {
+            try {
+              const batch = writeBatch(db);
+              batch.update(doc(db, "withdrawals", item.id), {
+                status: "rejected",
+                adminNote: (noteInput.value.trim() || "Rejected & refunded to wallet").slice(0, 240),
+                verifiedBy: state.user?.email || ADMIN_EMAIL,
+                updatedAt: serverTimestamp(),
+              });
+              batch.update(doc(db, "users", item.uid), {
+                balance: increment(Number(item.grossAmount || 0)),
+                updatedAt: serverTimestamp(),
+              });
+              await batch.commit();
+              showToast("Rejected & refunded " + fmtInr(item.grossAmount));
+            } catch (err) {
+              reportError(err, "REJECT withdrawals/" + item.id);
+            }
+          });
+
+          acts.append(paidBtn, rejectBtn);
+          box.append(utrField, noteField, acts);
+        } else {
+          const info = el("div", "dest-box");
+          const left = el("div");
+          left.appendChild(el("p", "row-sub", item.status === "paid" ? "Verified UTR / Reference" : "Resolution Note"));
+          left.appendChild(el("p", "row-title", item.utrNumber || item.adminNote || "Completed"));
+          info.appendChild(left);
+          box.appendChild(info);
+        }
+      }
+
+      function populateConfigForm() {
+        const c = state.config;
+        $("cfgDailyBonus").value = String(c.dailyBonusCoins ?? 20);
+        $("cfgCoinsPerInr").value = String(c.coinsPerInr ?? 100);
+        $("cfgRefReferrer").value = String(c.refRewardReferrer ?? 50);
+        $("cfgRefReferee").value = String(c.refRewardReferee ?? 25);
+        $("cfgSpinReward").value = String(c.spinReward ?? 10);
+        $("cfgSpinLimit").value = String(c.spinDailyLimit ?? 5);
+        $("cfgScratchReward").value = String(c.scratchReward ?? 15);
+        $("cfgScratchLimit").value = String(c.scratchDailyLimit ?? 5);
+        $("cfgVideoReward").value = String(c.videoReward ?? 10);
+        $("cfgVideoLimit").value = String(c.videoDailyLimit ?? 20);
+        $("cfgStreak").value = String(c.streakCoins || DEFAULT_CONFIG.streakCoins);
+        $("cfgTelegram").value = String(c.telegramUrl || "");
+        $("cfgYoutube").value = String(c.youtubeUrl || "");
+        $("cfgInstagram").value = String(c.instagramUrl || "");
+        $("cfgAllAds").checked = c.allAdsEnabled !== false;
+        $("cfgUnityAds").checked = c.unityAdsEnabled !== false;
+      }
+
+      function renderBanners() {
+        const wrap = $("bannersList");
+        clearEl(wrap);
+        if (!state.banners.length) {
+          wrap.appendChild(el("p", "row-sub", "No banners added yet."));
+          return;
+        }
+        state.banners.forEach((b) => {
+          const item = el("div", "list-item");
+          const left = el("div");
+          left.style.display = "flex";
+          left.style.alignItems = "center";
+          left.style.gap = "12px";
+          left.style.minWidth = "0";
+          const img = document.createElement("img");
+          img.className = "banner-thumb";
+          img.alt = "Banner";
+          img.src = isReqHttpUrl(b.imageUrl) ? b.imageUrl : "";
+          const info = el("div");
+          info.style.minWidth = "0";
+          info.appendChild(el("p", "row-title", b.active !== false ? "Active Banner" : "Paused Banner"));
+          info.appendChild(el("p", "row-sub", b.targetLink || b.imageUrl));
+          left.append(img, info);
+
+          const del = el("button", "btn btn-danger btn-sm", "Delete");
+          del.type = "button";
+          del.addEventListener("click", async () => {
+            try {
+              await deleteDoc(doc(db, "banners", b.id));
+              showToast("Banner deleted");
+            } catch (err) {
+              reportError(err, "DELETE banners/" + b.id);
+            }
+          });
+          item.append(left, del);
+          wrap.appendChild(item);
+        });
+      }
+
+      function renderOffers() {
+        const wrap = $("offersList");
+        clearEl(wrap);
+        if (!state.offers.length) {
+          wrap.appendChild(el("p", "row-sub", "No custom offers added yet."));
+          return;
+        }
+        state.offers.forEach((o) => {
+          const item = el("div", "list-item");
+          const info = el("div");
+          info.appendChild(el("p", "row-title", o.title));
+          info.appendChild(el("p", "row-sub", o.rewardCoins + " Coins · " + o.timerSeconds + "s · " + o.url));
+          const del = el("button", "btn btn-danger btn-sm", "Delete");
+          del.type = "button";
+          del.addEventListener("click", async () => {
+            try {
+              await deleteDoc(doc(db, "customOffers", o.id));
+              showToast("Offer deleted");
+            } catch (err) {
+              reportError(err, "DELETE customOffers/" + o.id);
+            }
+          });
+          item.append(info, del);
+          wrap.appendChild(item);
+        });
+      }
+
+      function renderPayments() {
+        const wrap = $("paymentsList");
+        clearEl(wrap);
+        if (!state.payments.length) {
+          wrap.appendChild(el("p", "row-sub", "No payment methods added yet."));
+          return;
+        }
+        state.payments.forEach((p) => {
+          const item = el("div", "list-item");
+          const info = el("div");
+          info.appendChild(el("p", "row-title", p.name));
+          info.appendChild(el("p", "row-sub", "Min Withdraw: " + fmtInr(p.minWithdrawInr) + " · " + (p.active ? "Active" : "Disabled")));
+          const del = el("button", "btn btn-danger btn-sm", "Delete");
+          del.type = "button";
+          del.addEventListener("click", async () => {
+            try {
+              await deleteDoc(doc(db, "paymentMethods", p.id));
+              showToast("Payment method deleted");
+            } catch (err) {
+              reportError(err, "DELETE paymentMethods/" + p.id);
+            }
+          });
+          item.append(info, del);
+          wrap.appendChild(item);
+        });
+      }
+
+      function renderNotifications() {
+        const wrap = $("notifsList");
+        clearEl(wrap);
+        if (!state.notifications.length) {
+          wrap.appendChild(el("p", "row-sub", "No broadcasts sent yet."));
+          return;
+        }
+        state.notifications.forEach((n) => {
+          const item = el("div", "list-item");
+          const info = el("div");
+          info.appendChild(el("p", "row-title", n.title));
+          info.appendChild(el("p", "row-sub", n.body));
+          const del = el("button", "btn btn-danger btn-sm", "Delete");
+          del.type = "button";
+          del.addEventListener("click", async () => {
+            try {
+              await deleteDoc(doc(db, "notifications", n.id));
+              showToast("Notification deleted");
+            } catch (err) {
+              reportError(err, "DELETE notifications/" + n.id);
+            }
+          });
+          item.append(info, del);
+          wrap.appendChild(item);
+        });
+      }
+
+      // Events
+      function extractAuthCode(err) {
+        if (err && typeof err.code === "string" && err.code) return err.code;
+        const m = String(err && err.message ? err.message : "").match(/\((auth\/[a-z0-9-]+)\)/i);
+        return m ? m[1].toLowerCase() : "";
+      }
+
+      function showAuthInfo(msg) {
+        const box = $("authInfo");
+        box.textContent = msg || "";
+        box.classList.toggle("hidden", !msg);
+      }
+
+      function showAuthError(errOrMsg, allowRedirectFallback = false) {
+        if (errOrMsg) showAuthInfo("");
+        const box = $("authError");
+        const msg = typeof errOrMsg === "string" ? errOrMsg : (errOrMsg?.message || "Sign-in failed.");
+        box.textContent = msg;
+        box.classList.toggle("hidden", !msg);
+        $("redirectSignInBtn").classList.toggle("hidden", !allowRedirectFallback);
+        const canOpenTab =
+          allowRedirectFallback &&
+          window.self !== window.top &&
+          /^https?:\/\//i.test(window.location.href);
+        const tabLink = $("openAdminTabLink");
+        if (canOpenTab) {
+          tabLink.href = window.location.href;
+          tabLink.classList.remove("hidden");
+        } else {
+          tabLink.classList.add("hidden");
+        }
+      }
+
+      function setAuthButtonsBusy(busy, label = "Continue with Google", emailLabel = "Sign in with Email") {
+        $("emailSignInBtn").disabled = busy;
+        $("forgotPwBtn").disabled = busy;
+        $("googleSignInBtn").disabled = busy;
+        $("redirectSignInBtn").disabled = busy;
+        $("sendVerifyBtn").disabled = busy;
+        $("refreshVerifyBtn").disabled = busy;
+        $("emailSignInBtn").textContent = emailLabel;
+        $("googleSignInBtn").textContent = label;
+      }
+
+      function mapFriendlyAuthError(err) {
+        const code = extractAuthCode(err);
+        if (code === "auth/operation-not-allowed") {
+          return "Email/Password sign-in is not enabled yet. Enable it in Firebase Console → Authentication → Sign-in method → Email/Password.";
+        }
+        if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+          return "Invalid email or password. Please check your credentials and try again.";
+        }
+        if (code === "auth/invalid-email") {
+          return "Please enter a valid email address.";
+        }
+        if (code === "auth/too-many-requests") {
+          return 'Too many failed attempts. Wait a minute or tap "Forgot password?".';
+        }
+        if (code === "auth/unauthorized-domain") {
+          return "This domain is not authorized for Google Sign-In. Add it in Firebase Auth → Settings → Authorized domains, or sign in with Email/Password.";
+        }
+        if (code === "auth/network-request-failed") {
+          return "Network error during sign-in. Check your internet connection and retry.";
+        }
+        return err?.message || "Sign-in failed.";
+      }
+
+      getRedirectResult(auth).catch((err) => {
+        const code = extractAuthCode(err);
+        if (code && code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
+          showAuthError(mapFriendlyAuthError(err), false);
+        }
+      });
+
+      $("togglePwBtn").addEventListener("click", () => {
+        const input = $("adminPasswordInput");
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        $("togglePwBtn").textContent = show ? "Hide" : "Show";
+        $("togglePwBtn").setAttribute("aria-label", show ? "Hide password" : "Show password");
+      });
+
+      $("emailLoginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (authInFlight) return;
+        const email = $("adminEmailInput").value.trim();
+        const password = $("adminPasswordInput").value;
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showAuthError("Please enter a valid admin email address.", false);
+          return;
+        }
+        if (!password || password.length < 6) {
+          showAuthError("Please enter your password (at least 6 characters).", false);
+          return;
+        }
+        authInFlight = true;
+        showAuthError("", false);
+        setAuthButtonsBusy(true, "Continue with Google", "Signing in…");
+        try {
+          await signInWithEmailAndPassword(auth, email, password);
+          $("adminPasswordInput").value = "";
+        } catch (err) {
+          showAuthError(mapFriendlyAuthError(err), false);
+        } finally {
+          authInFlight = false;
+          setAuthButtonsBusy(false);
+        }
+      });
+
+      $("forgotPwBtn").addEventListener("click", async () => {
+        if (authInFlight) return;
+        const email = $("adminEmailInput").value.trim();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showAuthError("Enter your admin email address first, then tap Forgot password?.", false);
+          $("adminEmailInput").focus();
+          return;
+        }
+        authInFlight = true;
+        showAuthError("", false);
+        setAuthButtonsBusy(true, "Continue with Google", "Sending reset…");
+        try {
+          await sendPasswordResetEmail(auth, email);
+          showAuthInfo("Password reset link sent to " + email + ". Check your inbox or spam folder.");
+        } catch (err) {
+          showAuthError(mapFriendlyAuthError(err), false);
+        } finally {
+          authInFlight = false;
+          setAuthButtonsBusy(false);
+        }
+      });
+
+      $("sendVerifyBtn").addEventListener("click", async () => {
+        if (!auth.currentUser || authInFlight) return;
+        authInFlight = true;
+        showAuthError("", false);
+        setAuthButtonsBusy(true);
+        try {
+          await sendEmailVerification(auth.currentUser);
+          showAuthInfo("Verification email sent to " + auth.currentUser.email + ". Open the link, then tap \"I've Verified — Refresh\".");
+        } catch (err) {
+          showAuthError(mapFriendlyAuthError(err), false);
+        } finally {
+          authInFlight = false;
+          setAuthButtonsBusy(false);
+        }
+      });
+
+      $("refreshVerifyBtn").addEventListener("click", async () => {
+        if (!auth.currentUser || authInFlight) return;
+        authInFlight = true;
+        showAuthError("", false);
+        setAuthButtonsBusy(true);
+        try {
+          await auth.currentUser.reload();
+          await auth.currentUser.getIdToken(true);
+          updateAuthGate(auth.currentUser);
+          if (!auth.currentUser?.emailVerified) {
+            showAuthError("Email is still not verified. Please click the verification link in your email inbox first.", false);
+          }
+        } catch (err) {
+          showAuthError(mapFriendlyAuthError(err), false);
+        } finally {
+          authInFlight = false;
+          setAuthButtonsBusy(false);
+        }
+      });
+
+      $("googleSignInBtn").addEventListener("click", async () => {
+        if (authInFlight) return;
+        authInFlight = true;
+        showAuthError("", false);
+        setAuthButtonsBusy(true, "Opening Google…", "Sign in with Email");
+        try {
+          await signInWithPopup(auth, provider);
+        } catch (err) {
+          const code = extractAuthCode(err);
+          if (code === "auth/popup-blocked") {
+            showAuthError(
+              'Popup was blocked by your browser. Use Email/Password above, tap "Always show", or tap "Sign in with Redirect instead" below.',
+              true
+            );
+          } else if (code === "auth/operation-not-supported-in-this-environment") {
+            showAuthError(
+              'Sign-in popup is blocked in this preview view. Use Email/Password above or tap "Sign in with Redirect instead" below.',
+              true
+            );
+          } else if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+            showAuthError("", false);
+          } else {
+            showAuthError(mapFriendlyAuthError(err), false);
+          }
+        } finally {
+          authInFlight = false;
+          setAuthButtonsBusy(false);
+        }
+      });
+
+      $("redirectSignInBtn").addEventListener("click", async () => {
+        if (authInFlight) return;
+        authInFlight = true;
+        showAuthError("", true);
+        setAuthButtonsBusy(true, "Redirecting to Google…", "Sign in with Email");
+        try {
+          await signInWithRedirect(auth, provider);
+        } catch (err) {
+          authInFlight = false;
+          setAuthButtonsBusy(false);
+          showAuthError(mapFriendlyAuthError(err), false);
+        }
+      });
+
+      const doSignOut = async () => {
+        stopListeners();
+        await signOut(auth);
+      };
+      $("signOutBtn").addEventListener("click", doSignOut);
+      $("wrongAccountSignOutBtn").addEventListener("click", doSignOut);
+
+      $("menuBtn").addEventListener("click", () => {
+        $("sidebar").classList.add("open");
+        $("backdrop").classList.add("show");
+      });
+      const closeDrawer = () => {
+        $("sidebar").classList.remove("open");
+        $("backdrop").classList.remove("show");
+      };
+      $("closeNavBtn").addEventListener("click", closeDrawer);
+      $("backdrop").addEventListener("click", closeDrawer);
+
+      document.querySelectorAll(".nav button").forEach((btn) => {
+        btn.addEventListener("click", () => switchSection(btn.getAttribute("data-section")));
+      });
+
+      $("userSearch").addEventListener("input", renderUsers);
+      $("wdSearch").addEventListener("input", renderWithdrawals);
+      document.querySelectorAll("#wdTabs button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.statusFilter = btn.getAttribute("data-status");
+          document.querySelectorAll("#wdTabs button").forEach((b) => b.classList.toggle("active", b === btn));
+          renderWithdrawals();
+        });
+      });
+
+      $("cancelBalBtn").addEventListener("click", () => {
+        state.editingUser = null;
+        $("editBalBox").classList.add("hidden");
+      });
+      $("editBalForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!state.editingUser) return;
+        const val = Number($("editBalInput").value);
+        if (!Number.isFinite(val) || val < 0 || val > 10000000) {
+          showToast("Balance must be between ₹0 and ₹10,000,000.", true);
+          return;
+        }
+        const uid = state.editingUser.uid || state.editingUser.id;
+        try {
+          await updateDoc(doc(db, "users", uid), {
+            balance: Number(val.toFixed(2)),
+            updatedAt: serverTimestamp(),
+          });
+          $("editBalBox").classList.add("hidden");
+          state.editingUser = null;
+          showToast("User balance updated");
+        } catch (err) {
+          reportError(err, "UPDATE users/" + uid);
+        }
+      });
+
+      $("configForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const cfg = {
+          dailyBonusCoins: Math.round(Number($("cfgDailyBonus").value)),
+          refRewardReferrer: Math.round(Number($("cfgRefReferrer").value)),
+          refRewardReferee: Math.round(Number($("cfgRefReferee").value)),
+          streakCoins: $("cfgStreak").value.trim(),
+          spinReward: Math.round(Number($("cfgSpinReward").value)),
+          spinDailyLimit: Math.round(Number($("cfgSpinLimit").value)),
+          scratchReward: Math.round(Number($("cfgScratchReward").value)),
+          scratchDailyLimit: Math.round(Number($("cfgScratchLimit").value)),
+          videoReward: Math.round(Number($("cfgVideoReward").value)),
+          videoDailyLimit: Math.round(Number($("cfgVideoLimit").value)),
+          coinsPerInr: Math.round(Number($("cfgCoinsPerInr").value)),
+          telegramUrl: $("cfgTelegram").value.trim(),
+          youtubeUrl: $("cfgYoutube").value.trim(),
+          instagramUrl: $("cfgInstagram").value.trim(),
+          allAdsEnabled: $("cfgAllAds").checked,
+          unityAdsEnabled: $("cfgUnityAds").checked,
+        };
+        if (!isStreakValid(cfg.streakCoins)) {
+          showToast("Streak must be 7 comma-separated whole numbers.", true);
+          return;
+        }
+        if (!isHttpUrl(cfg.telegramUrl, 300) || !isHttpUrl(cfg.youtubeUrl, 300) || !isHttpUrl(cfg.instagramUrl, 300)) {
+          showToast("Social links must start with https:// or http://.", true);
+          return;
+        }
+        try {
+          await setDoc(doc(db, "appConfig", "global"), { ...cfg, updatedAt: serverTimestamp() });
+          showToast("App configuration saved to Firestore");
+        } catch (err) {
+          reportError(err, "WRITE appConfig/global");
+        }
+      });
+
+      $("bannerForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const imageUrl = $("bannerImg").value.trim();
+        const targetLink = $("bannerLink").value.trim();
+        if (!isReqHttpUrl(imageUrl, 500) || !isHttpUrl(targetLink, 500)) {
+          showToast("Enter valid https:// URLs.", true);
+          return;
+        }
+        try {
+          await addDoc(collection(db, "banners"), {
+            imageUrl,
+            targetLink,
+            active: true,
+            createdAt: serverTimestamp(),
+          });
+          $("bannerForm").reset();
+          showToast("Banner added");
+        } catch (err) {
+          reportError(err, "CREATE banners");
+        }
+      });
+
+      $("offerForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const title = $("offerTitle").value.trim();
+        const url = $("offerUrl").value.trim();
+        const rewardCoins = Math.round(Number($("offerCoins").value));
+        const timerSeconds = Math.round(Number($("offerTimer").value));
+        if (!title || !isReqHttpUrl(url, 500)) {
+          showToast("Enter a title and valid https:// URL.", true);
+          return;
+        }
+        try {
+          await addDoc(collection(db, "customOffers"), {
+            title,
+            url,
+            rewardCoins,
+            timerSeconds,
+            active: true,
+            createdAt: serverTimestamp(),
+          });
+          $("offerForm").reset();
+          $("offerCoins").value = "25";
+          $("offerTimer").value = "30";
+          showToast("Custom offer added");
+        } catch (err) {
+          reportError(err, "CREATE customOffers");
+        }
+      });
+
+      $("paymentForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = $("payName").value.trim();
+        const minWithdrawInr = Number(Number($("payMin").value).toFixed(2));
+        const active = $("payActive").checked;
+        if (!name || !Number.isFinite(minWithdrawInr) || minWithdrawInr < 1) {
+          showToast("Enter a method name and valid minimum ₹ amount.", true);
+          return;
+        }
+        try {
+          await addDoc(collection(db, "paymentMethods"), {
+            name,
+            minWithdrawInr,
+            active,
+            createdAt: serverTimestamp(),
+          });
+          $("paymentForm").reset();
+          $("payMin").value = "100";
+          $("payActive").checked = true;
+          showToast("Payment method added");
+        } catch (err) {
+          reportError(err, "CREATE paymentMethods");
+        }
+      });
+
+      $("notifForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const title = $("notifTitle").value.trim();
+        const body = $("notifBody").value.trim();
+        const imageUrl = $("notifImg").value.trim();
+        if (!title || !body || !isHttpUrl(imageUrl, 500)) {
+          showToast("Enter title, body, and valid optional https:// image URL.", true);
+          return;
+        }
+        try {
+          await addDoc(collection(db, "notifications"), {
+            title,
+            body,
+            imageUrl,
+            createdAt: serverTimestamp(),
+          });
+          $("notifForm").reset();
+          showToast("Broadcast notification sent");
+        } catch (err) {
+          reportError(err, "CREATE notifications");
+        }
+      });
+
+      // Formula-safe CSV export
+      const csvCell = (val) => {
+        const s = String(val ?? "");
+        const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+        return '"' + safe.replace(/"/g, '""') + '"';
+      };
+      $("exportCsvBtn").addEventListener("click", () => {
+        const rows = [["ID", "User", "Method", "Destination", "Gross INR", "Fee INR", "Net INR", "Status", "UTR", "Admin Note"]];
+        getFilteredWithdrawals().forEach((w) => {
+          rows.push([w.id, w.userName, w.method, w.destination, w.grossAmount, w.feeAmount, w.netPayable, w.status, w.utrNumber, w.adminNote]);
+        });
+        const csv = rows.map((r) => r.map(csvCell).join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "bluevault-withdrawals.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      // Auth Gate
+      function updateAuthGate(user) {
+        state.user = user;
+        const email = (user?.email || "").toLowerCase();
+        const isAdminEmail = Boolean(user && email === ADMIN_EMAIL);
+        const isAdmin = Boolean(isAdminEmail && user.emailVerified);
+
+        if (isAdmin) {
+          $("signedInEmail").textContent = user.email;
+          showAuthError("", false);
+          showAuthInfo("");
+          $("authScreen").classList.add("hidden");
+          $("appShell").classList.remove("hidden");
+          startListeners();
+        } else {
+          stopListeners();
+          $("appShell").classList.add("hidden");
+          $("authScreen").classList.remove("hidden");
+          if (user) {
+            $("emailLoginForm").classList.add("hidden");
+            $("authDivider").classList.add("hidden");
+            $("googleSignInBtn").classList.add("hidden");
+            $("redirectSignInBtn").classList.add("hidden");
+            $("openAdminTabLink").classList.add("hidden");
+            $("wrongAccountSignOutBtn").classList.remove("hidden");
+            if (isAdminEmail && !user.emailVerified) {
+              $("authStatusText").textContent = "Signed in as " + user.email + ". Please verify your email address before accessing Firestore data.";
+              $("sendVerifyBtn").classList.remove("hidden");
+              $("refreshVerifyBtn").classList.remove("hidden");
+            } else {
+              showAuthError("", false);
+              showAuthInfo("");
+              $("authStatusText").textContent = "Signed in as " + user.email + ". Only verified admin " + ADMIN_EMAIL + " can access this console.";
+              $("sendVerifyBtn").classList.add("hidden");
+              $("refreshVerifyBtn").classList.add("hidden");
+            }
+          } else {
+            $("authStatusText").textContent = "Sign in with your admin email & password or Google account " + ADMIN_EMAIL + " to manage live Firestore data.";
+            $("emailLoginForm").classList.remove("hidden");
+            $("authDivider").classList.remove("hidden");
+            $("googleSignInBtn").classList.remove("hidden");
+            $("sendVerifyBtn").classList.add("hidden");
+            $("refreshVerifyBtn").classList.add("hidden");
+            $("wrongAccountSignOutBtn").classList.add("hidden");
+          }
+        }
+      }
+
+      onAuthStateChanged(auth, updateAuthGate);
+    </script>
+  </body>
+</html>

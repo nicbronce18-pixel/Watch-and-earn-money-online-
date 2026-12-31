@@ -239,7 +239,10 @@ export function WithdrawalTracker({
   );
 
   const earningTransactions = useMemo(
-    () => transactions.filter((tx) => tx.type === 'ad_reward'),
+    () =>
+      transactions.filter(
+        (tx) => tx.type === 'ad_reward' || tx.type === 'referral_bonus'
+      ),
     [transactions]
   );
 
@@ -529,10 +532,10 @@ export function WithdrawalTracker({
           {groupedEarnings.length === 0 ? (
             <div className="py-10 text-center">
               <p className="text-sm font-semibold text-[#1e3a6d]">
-                No ad earnings yet
+                No earnings yet
               </p>
               <p className="text-xs text-[#5b7194] mt-1">
-                Tap Watch Ads on Home to claim your first reward.
+                Watch ads on Home to earn your first coins.
               </p>
             </div>
           ) : (
@@ -544,7 +547,10 @@ export function WithdrawalTracker({
 
                 <div className="space-y-3.5">
                   {group.items.map((tx) => {
-                    const displayTxnId = formatDisplayTxnId('ad_reward', tx.id);
+                    const displayTxnId = formatDisplayTxnId(
+                      tx.type === 'referral_bonus' ? 'referral_bonus' : 'ad_reward',
+                      tx.id
+                    );
                     return (
                       <div
                         key={tx.id}

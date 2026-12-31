@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "872605641516",
+    "firebase_url": "https://watch-and-earn-money-onl-11bb9-default-rtdb.firebaseio.com",
+    "project_id": "watch-and-earn-money-onl-11bb9",
+    "storage_bucket": "watch-and-earn-money-onl-11bb9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:872605641516:android:f0957ce4f8fffd07cb5a89",
+        "android_client_info": {
+          "package_name": "com.watchandearnmoney.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "872605641516-c2j5ulrkj9dv9hn8rrkkk8q8h0lbhj6g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.watchandearnmoney.app",
+            "certificate_hash": "769aaa442f28076b2f9b4acbc9f728513646ec4d"
+          }
+        },
+        {
+          "client_id": "872605641516-206t9p9lk9g0c32jt179lpifelvn7h34.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCjeu2pHkIJqAbFlj9F1jqg5mB9eb1Ty6s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "872605641516-206t9p9lk9g0c32jt179lpifelvn7h34.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

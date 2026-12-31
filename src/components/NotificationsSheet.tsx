@@ -25,9 +25,20 @@ export interface NotificationItem {
 export function buildNotifications(
   transactions: WalletTransactionItem[],
   withdrawals: WithdrawalRequestItem[],
-  formatAmount: (amountInr: number) => string = formatINR
+  formatAmount: (amountInr: number) => string = formatINR,
+  broadcasts: { id: string; title: string; body: string; createdAtMs: number }[] = []
 ): NotificationItem[] {
   const list: NotificationItem[] = [];
+
+  for (const b of broadcasts) {
+    list.push({
+      id: `admin-${b.id}`,
+      kind: 'reward',
+      title: b.title,
+      body: b.body,
+      createdAtMs: b.createdAtMs,
+    });
+  }
 
   for (const w of withdrawals) {
     if (w.status === 'paid') {
@@ -72,6 +83,14 @@ export function buildNotifications(
         kind: 'reward',
         title: `Reward Credited · +${formatAmount(tx.amount)}`,
         body: `${tx.title} reward added to your BlueVault card.`,
+        createdAtMs: tx.createdAtMs,
+      });
+    } else if (tx.type === 'referral_bonus') {
+      list.push({
+        id: `tx-ref-${tx.id}`,
+        kind: 'reward',
+        title: `Referral Bonus · +${formatAmount(tx.amount)}`,
+        body: `${tx.title} added to your BlueVault card.`,
         createdAtMs: tx.createdAtMs,
       });
     }

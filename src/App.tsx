@@ -8,6 +8,7 @@ import {
   Wallet as WalletIcon,
 } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
+import { CoinIcon } from './components/CoinIcon';
 import { CountrySelectionScreen } from './components/CountrySelectionScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LeaderboardView } from './components/LeaderboardView';
@@ -18,20 +19,15 @@ import {
   buildNotifications,
   NotificationsSheet,
 } from './components/NotificationsSheet';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProfileView } from './components/ProfileView';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { SupportSheet } from './components/SupportSheet';
 import { WalletView } from './components/WalletView';
-import { WatchAdsModal } from './components/WatchAdsModal';
+import { WatchAdButton } from './components/WatchAdButton';
 import { useBlueVault } from './hooks/useBlueVault';
 import { useExchangeRates } from './hooks/useExchangeRates';
-import {
-  detectUnityAdsRuntime,
-  registerUnityGameEventHooks,
-  shouldShowInterstitial,
-  tryShowUnityInterstitialAd,
-  tryShowUnityRewardedAd,
-  type UnityRewardedResult,
-} from './lib/unityAds';
+import { usePublicAppData } from './hooks/usePublicAppConfig';
 import { isAdminRoute } from './lib/adminStats';
 import { DEFAULT_AVATAR_URL, SPONSORED_ADS } from './lib/constants';
 import {
@@ -39,6 +35,7 @@ import {
   getCountryByCode,
   type CountryRegion,
 } from './lib/regions';
+import { registerGlobalRewardCallback, UNITY_ADS_CONFIG } from './lib/unityAds';
 import { formatCoins } from './lib/validation';
 
 type TabKey = 'home' | 'wallet' | 'leaderboard' | 'profile';
@@ -65,11 +62,8 @@ function BlueVaultApp() {
   const autostart = hasQueryFlag('autostart');
   const forceCountryStep = hasQueryFlag('country_step');
   const [activeTab, setActiveTab] = useState<TabKey>('home');
-  const [watchAdsOpen, setWatchAdsOpen] = useState(false);
-  const [rewardedAdIndex, setRewardedAdIndex] = useState(0);
-  const [completedRewardedCount, setCompletedRewardedCount] = useState(0);
-  const [lastInterstitialAtMs, setLastInterstitialAtMs] = useState(0);
-  const pendingAdPromiseRef = useRef<Promise<UnityRewardedResult> | null>(null);
+  const [rewardToast, setRewardToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [supportOpen, setSupportOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [editingCountry, setEditingCountry] = useState(false);
@@ -121,6 +115,7 @@ function BlueVaultApp() {
   } = useBlueVault();
 
   const { rates, source: rateSource } = useExchangeRates();
+  const publicAppData = usePublicAppData(isSignedIn);
 
   const activeRegion = useMemo(
     () => getCountryByCode(account.countryCode || 'IN'),
@@ -161,14 +156,43 @@ function BlueVaultApp() {
     };
   }, [account.balance, activeCurrencyCode, activeCountryCode]);
 
-  // Register global Unity Ads hooks for level_complete, game_win, and game_lose
   useEffect(() => {
-    return registerUnityGameEventHooks();
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
   }, []);
 
+  const showToast = useCallback((message: string) => {
+    setRewardToast(message);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setRewardToast(null), 3200);
+  }, []);
+
+  const creditAdRewardRef = useRef(creditAdReward);
+  creditAdRewardRef.current = creditAdReward;
+  const adCycleIndexRef = useRef(0);
+
+  // Global AppCreator24 / Android Unity Ads completion listener (+10 Coins per completed ad)
+  useEffect(() => {
+    const cleanup = registerGlobalRewardCallback(() => {
+      const ad = SPONSORED_ADS[adCycleIndexRef.current % SPONSORED_ADS.length];
+      adCycleIndexRef.current += 1;
+      void creditAdRewardRef.current(ad).then(() => {
+        showToast('+10 Coins added to your balance');
+      });
+    });
+    return cleanup;
+  }, [showToast]);
+
   const notifications = useMemo(
-    () => buildNotifications(transactions, withdrawals, formatCoins),
-    [transactions, withdrawals]
+    () =>
+      buildNotifications(
+        transactions,
+        withdrawals,
+        formatCoins,
+        publicAppData.notifications
+      ),
+    [transactions, withdrawals, publicAppData.notifications]
   );
 
   const unreadCount = useMemo(
@@ -241,52 +265,6 @@ function BlueVaultApp() {
     }
   };
 
-  const handleWatchAdsClick = useCallback(() => {
-    const runtime = detectUnityAdsRuntime();
-    if (runtime !== 'web') {
-      // Trigger window.AppCreator24.showRewardedAd() (or window.Android JS bridge)
-      // synchronously inside the button click user gesture without custom URL schemes.
-      pendingAdPromiseRef.current = tryShowUnityRewardedAd();
-    } else {
-      pendingAdPromiseRef.current = null;
-    }
-    setWatchAdsOpen(true);
-  }, []);
-
-  const executeAdTransition = useCallback((action: 'home' | 'next') => {
-    if (action === 'next') {
-      setRewardedAdIndex((prev) => (prev + 1) % SPONSORED_ADS.length);
-      handleWatchAdsClick();
-    } else {
-      setWatchAdsOpen(false);
-    }
-  }, [handleWatchAdsClick]);
-
-  const handleRewardClaimed = useCallback(() => {
-    setCompletedRewardedCount((prev) => prev + 1);
-  }, []);
-
-  const handleAdFinishTransition = useCallback(
-    async (action: 'home' | 'next') => {
-      const now = Date.now();
-      const triggerInterstitial = shouldShowInterstitial({
-        completedRewardedCount,
-        lastShownAtMs: lastInterstitialAtMs,
-        nowMs: now,
-      });
-
-      if (!triggerInterstitial) {
-        executeAdTransition(action);
-        return;
-      }
-
-      setLastInterstitialAtMs(now);
-      await tryShowUnityInterstitialAd();
-      executeAdTransition(action);
-    },
-    [completedRewardedCount, lastInterstitialAtMs, executeAdTransition]
-  );
-
   const isAuthenticated = isSignedIn || localLoggedIn;
 
   if (!isAuthenticated) {
@@ -298,6 +276,31 @@ function BlueVaultApp() {
           onGoogleLogin={signInWithGoogle}
           onLocalLogin={handleLocalLogin}
         />
+      </MobileAppShell>
+    );
+  }
+
+  if (account.accountStatus === 'BLOCKED') {
+    return (
+      <MobileAppShell screenClassName="blue-glass-canvas text-slate-900">
+        <div className="flex-1 flex items-center justify-center p-6">
+          <div className="w-full max-w-[340px] rounded-3xl bg-white/90 border border-rose-200 p-6 text-center shadow-xl">
+            <h1 className="text-lg font-display font-bold text-slate-900">
+              Account Suspended
+            </h1>
+            <p className="mt-2 text-xs text-slate-600 leading-relaxed">
+              Your BlueVault account has been temporarily blocked by an administrator.
+              Please contact support if you believe this is a mistake.
+            </p>
+            <button
+              type="button"
+              onClick={() => void handleFullLogout()}
+              className="mt-5 w-full h-11 rounded-2xl bg-slate-900 text-white text-sm font-semibold cursor-pointer"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
       </MobileAppShell>
     );
   }
@@ -362,41 +365,41 @@ function BlueVaultApp() {
               </span>
             </button>
 
-            {/* Right Corner: Notification Icon */}
-            <button
-              type="button"
-              onClick={() => setNotificationsOpen(true)}
-              aria-label={
-                unreadCount > 0
-                  ? `Notifications (${unreadCount} unread)`
-                  : 'Notifications'
-              }
-              className="relative min-h-[44px] min-w-[44px] -mr-1 rounded-full glass-header-btn text-[#1b5cd6] hover:bg-white transition-colors inline-flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-            >
-              <Bell className="w-[18px] h-[18px] text-[#1b5cd6]" />
-              {unreadCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#388bf8] border border-white font-mono tabular-nums text-[10px] font-bold text-white flex items-center justify-center leading-none shadow-sm">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </button>
+            {/* Right Corner: Install App & Notification Icon */}
+            <div className="flex items-center gap-2 shrink-0">
+              <PWAInstallButton variant="compact" />
+              <button
+                type="button"
+                onClick={() => setNotificationsOpen(true)}
+                aria-label={
+                  unreadCount > 0
+                    ? `Notifications (${unreadCount} unread)`
+                    : 'Notifications'
+                }
+                className="relative min-h-[44px] min-w-[44px] -mr-1 rounded-full glass-header-btn text-[#1b5cd6] hover:bg-white transition-colors inline-flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+                <Bell className="w-[18px] h-[18px] text-[#1b5cd6]" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#388bf8] border border-white font-mono tabular-nums text-[10px] font-bold text-white flex items-center justify-center leading-none shadow-sm">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
         </header>
       )}
 
       {/* Scrollable Mobile Content Area */}
       <main
-        className={`relative z-10 flex-1 overflow-y-auto overflow-x-hidden mobile-scroll px-4 pb-24 flex flex-col ${
+        className={`relative z-10 flex-1 overflow-y-auto overflow-x-hidden mobile-scroll px-4 pb-28 flex flex-col ${
           activeTab === 'home' ? 'pt-2' : 'pt-[max(1rem,env(safe-area-inset-top))]'
         }`}
       >
         {activeTab === 'home' && (
-          <div className="flex-1 flex flex-col items-center pb-3">
-            {/* Upper Breathing Space so Greeting & Card Sit Comfortably Lower */}
-            <div className="flex-[0.6] min-h-2 w-full" aria-hidden="true" />
-
+          <div className="flex-1 flex flex-col items-stretch gap-3 pb-6">
             {/* Two-Line Welcome Greeting Directly Above Card */}
-            <div className="w-full shrink-0 px-1 mb-3.5 text-left">
+            <div className="w-full shrink-0 px-1 text-left">
               <p className="text-[15px] font-semibold tracking-tight text-[#143266]/90 leading-snug">
                 Welcome to BlueVault,
               </p>
@@ -420,27 +423,55 @@ function BlueVaultApp() {
               />
             </div>
 
-            {/* Balanced Gap Between Card and Lower Watch Ads Orb */}
-            <div className="flex-1 min-h-4 w-full" aria-hidden="true" />
+            {/* Watch Ads Reward Section */}
+            <section
+              id="watchAdsSection"
+              aria-label="Watch Ads"
+              className="w-full shrink-0 rounded-[28px] bg-white/72 backdrop-blur-xl border border-white/85 shadow-[0_14px_34px_rgba(37,99,235,0.12)] p-5 space-y-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#0ea5e9] text-white flex items-center justify-center shadow-[0_8px_18px_rgba(37,99,235,0.28)] shrink-0">
+                    <Play className="w-5 h-5 fill-current ml-0.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-[17px] font-display font-extrabold tracking-tight text-[#081c44] leading-snug">
+                      Watch Ads
+                    </h2>
+                    <p className="text-xs text-[#425c84] leading-snug mt-0.5">
+                      Watch a short rewarded ad to earn +10 Coins.
+                    </p>
+                  </div>
+                </div>
+                <div className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200/80 text-[11px] font-bold text-[#1b5cd6]">
+                  <CoinIcon size={14} />
+                  <span>+10</span>
+                </div>
+              </div>
 
-            {/* Big Lower Circular Watch Ads Orb Button */}
-            <div className="w-full shrink-0 flex items-center justify-center pb-2">
-              <button
-                type="button"
-                onClick={handleWatchAdsClick}
-                className="watch-ads-orb-halo group relative p-4 [@media(max-height:720px)]:p-3 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/85"
-              >
-                <span className="watch-ads-orb relative w-[208px] h-[208px] [@media(max-height:720px)]:w-[162px] [@media(max-height:720px)]:h-[162px] rounded-full flex flex-col items-center justify-center gap-3 [@media(max-height:720px)]:gap-2 overflow-hidden text-white">
-                  <span className="relative z-10 w-[72px] h-[72px] [@media(max-height:720px)]:w-14 [@media(max-height:720px)]:h-14 rounded-full bg-white/22 backdrop-blur-md border border-white/60 shadow-[inset_0_1.5px_2px_rgba(255,255,255,0.75),0_10px_22px_rgba(14,70,185,0.3)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-                    <Play className="w-8 h-8 [@media(max-height:720px)]:w-6 [@media(max-height:720px)]:h-6 fill-white text-white ml-1" />
-                  </span>
-
-                  <span className="relative z-10 text-[20px] [@media(max-height:720px)]:text-[17px] font-display font-bold tracking-tight text-white drop-shadow-[0_1px_2px_rgba(15,60,160,0.32)] whitespace-nowrap">
-                    Watch Ads
-                  </span>
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#f0f6ff]/90 border border-sky-100 text-xs">
+                <span className="font-medium text-[#425c84]">Total Ads Watched</span>
+                <span className="font-mono font-bold tabular-nums text-[#081c44]">
+                  {account.adsWatched}
                 </span>
-              </button>
-            </div>
+              </div>
+
+              <WatchAdButton
+                onRewardEarned={() => {
+                  const ad =
+                    SPONSORED_ADS[adCycleIndexRef.current % SPONSORED_ADS.length];
+                  adCycleIndexRef.current += 1;
+                  void creditAdRewardRef.current(ad).then(() => {
+                    showToast('+10 Coins added to your balance');
+                  });
+                }}
+                className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-white text-sm font-bold shadow-[0_10px_22px_rgba(37,99,235,0.28)] hover:brightness-105 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer inline-flex items-center justify-center gap-2"
+              />
+
+              <p className="text-center text-[10px] font-mono text-[#5c7399]">
+                Unity Ads ID: {UNITY_ADS_CONFIG.gameId} · 100 Coins = ₹1
+              </p>
+            </section>
           </div>
         )}
 
@@ -539,22 +570,22 @@ function BlueVaultApp() {
         </div>
       </nav>
 
+      {/* Offline Connectivity Banner */}
+      <OfflineIndicator />
+
+      {/* Transient Confirmation Banner */}
+      {rewardToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-[max(1rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[90] px-4 py-2.5 rounded-full bg-[#081c44]/92 backdrop-blur-md border border-white/25 text-white text-xs font-bold shadow-xl flex items-center gap-2 whitespace-nowrap pointer-events-none"
+        >
+          <CoinIcon size={16} />
+          <span>{rewardToast}</span>
+        </div>
+      )}
+
       {/* Interactive Mobile Bottom Sheets */}
-      <WatchAdsModal
-        open={watchAdsOpen}
-        countryCode={activeCountryCode}
-        currencyCode={activeCurrencyCode}
-        rates={rates}
-        adIndex={rewardedAdIndex}
-        pendingAdPromiseRef={pendingAdPromiseRef}
-        onClose={() => setWatchAdsOpen(false)}
-        onNextAd={() =>
-          setRewardedAdIndex((prev) => (prev + 1) % SPONSORED_ADS.length)
-        }
-        onClaimReward={creditAdReward}
-        onRewardClaimed={handleRewardClaimed}
-        onFinishTransition={handleAdFinishTransition}
-      />
 
       <NotificationsSheet
         open={notificationsOpen}
